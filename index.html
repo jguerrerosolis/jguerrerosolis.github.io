@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Javier Guerrero Solís · test register</title>
+  <title>Javier Guerrero Solís · the bench</title>
   <meta name="description" content="Independent research in biomedical engineering. Every device idea is tested against a criterion fixed in advance, and the results are published whether the idea survives or dies.">
   <meta name="theme-color" content="#2f3b35">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <script>
+    // Without WebGL there is no bench: go straight to the plain page, keeping any report link.
     (() => {
-      let v = "lab";
-      try { v = localStorage.getItem("view") || "lab"; } catch (e) {}
-      if (!window.WebGLRenderingContext) v = "plain";
-      document.documentElement.dataset.view = v;
+      let ok = false;
+      try { const c = document.createElement("canvas"); ok = !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) {}
+      if (!ok) location.replace("plain/" + location.hash);
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,112 +28,42 @@
   <script defer src="bench.js"></script>
   <script type="module" src="lab.js"></script>
 </head>
-<body>
-  <a class="skip" href="#register">Skip to the register</a>
-
-  <header class="bar">
-    <a class="brand" href="#top"><span class="first">Javier </span>Guerrero Solís</a>
-    <nav aria-label="Sections">
-      <a href="#register">Register</a>
-      <a href="#method">Method</a>
-      <a href="#contact">Contact</a>
-      <a class="ext" href="https://github.com/jguerrerosolis">GitHub</a>
-      <a class="ext" href="https://orcid.org/0009-0003-9755-0120">ORCID</a>
-    </nav>
-    <button class="view-btn only-lab" type="button" data-set-view="plain">Plain<span class="word"> view</span></button>
-    <button class="view-btn only-plain" type="button" data-set-view="lab">Bench<span class="word"> view</span></button>
-  </header>
-
-  <main id="top">
-    <section class="lab" id="lab" aria-label="The bench">
-      <div class="lab-stage" id="lab-stage"></div>
-      <div class="lab-tags" id="lab-tags" aria-label="Instruments on the bench">
-        <button type="button" class="tag" data-key="st"><b>R-01</b> <span>ST fidelity</span></button>
-        <button type="button" class="tag" data-key="impulse"><b>IEC</b> <span>Impulse test</span></button>
-        <button type="button" class="tag" data-key="overload"><b>R-02</b> <span>Overload recovery</span></button>
-        <button type="button" class="tag" data-key="microwave"><b>R-03</b> <span>Microwave sensing</span></button>
-        <button type="button" class="tag" data-key="kill-tests"><b>KT</b> <span>Ten kill tests</span></button>
-        <button type="button" class="tag minor" data-key="catheter"><b>KT-02</b> <span>Catheter rings</span></button>
-        <button type="button" class="tag minor" data-key="bandage"><b>KT-03</b> <span>Bandage wave</span></button>
-        <button type="button" class="tag minor" data-key="method"><b>NB</b> <span>Method</span></button>
-        <button type="button" class="tag minor" data-key="contact"><b>LTR</b> <span>Contact</span></button>
-        <button type="button" class="tag minor" data-key="register"><b>REG</b> <span>Register</span></button>
-      </div>
-      <p class="lab-loading">Switching on the bench…</p>
-      <p class="lab-fallback">This bench needs WebGL. <button type="button" data-set-view="plain">Read the plain register</button></p>
-
-      <article class="sheet head-sheet" aria-labelledby="title">
-        <h1 id="title">I test what medical devices promise.</h1>
-        <table class="ruled">
-          <tbody>
-            <tr><th scope="row">Engineer</th><td>Javier Guerrero Solís, biomedical engineering, Málaga</td></tr>
-            <tr><th scope="row">Work</th><td>ECG standards, front-end circuits, device ideas</td></tr>
-            <tr><th scope="row">Status</th><td>One paper under review. Ten device ideas tested and abandoned.</td></tr>
-            <tr><th scope="row">Open to</th><td>Clinical partners</td></tr>
-            <tr><th scope="row">Contact</th><td><a href="mailto:j.guerrerosolis.research@gmail.com">j.guerrerosolis.research@gmail.com</a></td></tr>
-          </tbody>
-        </table>
-      </article>
-
-      <figure class="recorder" aria-hidden="true">
-        <canvas id="recorder" width="1200" height="96"></canvas>
-        <figcaption id="recorder-label">Point at an instrument to print its result.</figcaption>
-      </figure>
-    </section>
-
-    <section class="register" id="register" aria-labelledby="register-title">
-      <div class="register-head">
-        <h2 id="register-title">Test register</h2>
-        <p>Thirteen entries. Every criterion was written down before the first calculation, and the result is
-          published whichever way it went.</p>
-      </div>
-      <div class="register-tools">
-        <label class="search"><span>Search</span><input type="search" id="reg-search" placeholder="Entry, criterion or number"></label>
-        <div class="seg" id="reg-tabs" role="group" aria-label="Filter entries">
-          <button type="button" class="on" data-c="all" aria-pressed="true">All</button>
-          <button type="button" data-c="project" aria-pressed="false">Projects</button>
-          <button type="button" data-c="kill" aria-pressed="false">Kill tests</button>
-        </div>
-      </div>
-      <table class="ledger">
-        <thead>
-          <tr><th scope="col">No.</th><th scope="col">Entry</th><th scope="col">Criterion fixed in advance</th><th scope="col">Measured</th><th scope="col">Verdict</th></tr>
-        </thead>
-        <tbody id="reg-body"></tbody>
-      </table>
-      <p class="empty" id="reg-empty" hidden>No entry matches. <button type="button" id="reg-clear">Show all thirteen</button></p>
-    </section>
-
-    <section class="method" id="method" aria-labelledby="method-title">
-      <h2 id="method-title">Method</h2>
-      <div class="method-body">
-        <p>I studied biomedical engineering and work on my own, with my own computer and no budget, so the cheapest test
-          that could kill an idea always comes first. My strongest ground is electrocardiography, from front-end circuits
-          to the conformance clauses of IEC 60601-2-25, and I also look outside electronics for measurements that are
-          done badly.</p>
-        <ol class="steps">
-          <li><b>A limitation with numbers.</b> What is measured badly today, by how much, and who is harmed.</li>
-          <li><b>A criterion that kills.</b> Written before any calculation, with the threshold for continuing.</li>
-          <li><b>The cheapest test first.</b> A model, an identifiability check or a bound, usually in a day.</li>
-          <li><b>Written up either way.</b> Survivors get proofs and data; failures get their numbers published.</li>
-        </ol>
-      </div>
-    </section>
+<body class="home">
+  <h1 class="sr-only">Javier Guerrero Solís: I test what medical devices promise</h1>
+  <main class="lab" id="lab" aria-label="The test bench">
+    <div class="lab-stage" id="lab-stage"></div>
+    <div class="lab-tags" id="lab-tags" aria-label="Instruments on the bench">
+      <button type="button" class="tag" data-key="st"><b>R-01</b> <span>ST fidelity</span></button>
+      <button type="button" class="tag" data-key="impulse"><b>IEC</b> <span>Impulse test</span></button>
+      <button type="button" class="tag" data-key="overload"><b>R-02</b> <span>Overload recovery</span></button>
+      <button type="button" class="tag" data-key="microwave"><b>R-03</b> <span>Microwave sensing</span></button>
+      <button type="button" class="tag" data-key="kill-tests"><b>KT</b> <span>Ten kill tests</span></button>
+      <button type="button" class="tag minor" data-key="catheter"><b>KT-02</b> <span>Catheter rings</span></button>
+      <button type="button" class="tag minor" data-key="bandage"><b>KT-03</b> <span>Bandage wave</span></button>
+      <button type="button" class="tag minor" data-key="method"><b>NB</b> <span>Method</span></button>
+      <button type="button" class="tag minor" data-key="contact"><b>LTR</b> <span>Contact</span></button>
+      <button type="button" class="tag minor" data-key="register"><b>REG</b> <span>Register</span></button>
+    </div>
+    <p class="lab-loading">Switching on the bench…</p>
+    <p class="lab-fallback">The bench did not start. <a href="plain/">Read the plain page</a></p>
   </main>
 
-  <footer class="close" id="contact">
-    <h2>Contact</h2>
-    <a class="mail" href="mailto:j.guerrerosolis.research@gmail.com">j.guerrerosolis.research@gmail.com</a>
-    <p>Open to clinical partners. Code is MIT-licensed unless a repository says otherwise; if you use a result or a
-      figure, cite the paper or the Zenodo record.</p>
-    <ul class="links">
-      <li><a href="https://github.com/jguerrerosolis">github.com/jguerrerosolis</a></li>
-      <li><a href="https://orcid.org/0009-0003-9755-0120">ORCID 0009-0003-9755-0120</a></li>
-      <li><a href="https://github.com/jguerrerosolis/iec-60601-2-25-st-fidelity">ST fidelity code</a></li>
-      <li><a href="https://github.com/jguerrerosolis/biomedical-kill-tests">Kill-test collection</a></li>
-    </ul>
-    <p class="fine">© 2026 Javier Guerrero Solís · Málaga</p>
-  </footer>
+  <a class="corner-btn" href="plain/">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>
+    Plain view
+  </a>
+
+  <nav class="socials" aria-label="Elsewhere">
+    <a href="https://github.com/jguerrerosolis" aria-label="GitHub">
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="fillicon"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 23.5 12C23.5 5.7 18.3.5 12 .5z"/></svg>
+    </a>
+    <a href="https://orcid.org/0009-0003-9755-0120" aria-label="ORCID">
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="fillicon"><path d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zM8.3 17.4H6.8V7.1h1.5v10.3zM7.5 6.1a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm3 1h4c3.8 0 5.5 2.7 5.5 5.2 0 2.7-2.1 5.1-5.5 5.1h-4V7.1zm1.5 1.4v7.6h2.4c3.4 0 4.2-2.6 4.2-3.8 0-2-1.3-3.8-4.2-3.8H12z"/></svg>
+    </a>
+    <a href="mailto:j.guerrerosolis.research@gmail.com" aria-label="Email">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>
+    </a>
+  </nav>
 
   <!-- Experiments live here and are moved into a report when one is opened. -->
   <div id="reports" hidden>
@@ -162,7 +92,6 @@
         </div>
       </div>
       <p class="verdict" id="st-verdict" aria-live="polite"></p>
-      <a class="more" href="https://github.com/jguerrerosolis/iec-60601-2-25-st-fidelity">Code, proofs and PTB-XL results</a>
     </article>
 
     <article class="exp" id="kill-tests">
@@ -172,31 +101,45 @@
         <ul id="gate-list" class="gate-list"></ul>
         <div class="gate-detail" id="gate-detail" aria-live="polite"></div>
       </div>
-      <a class="more" href="https://github.com/jguerrerosolis/biomedical-kill-tests">All ten, with code</a>
     </article>
   </div>
 
   <dialog class="reader" id="reader" aria-labelledby="report-title">
-    <article class="report">
-      <button class="put-back" id="reader-close" type="button">Put it back</button>
-      <table class="report-head">
-        <tbody>
-          <tr><th scope="row">Test report</th><td id="rep-no"></td></tr>
-          <tr><th scope="row">Title</th><td><h2 id="report-title"></h2></td></tr>
-          <tr><th scope="row">Device under test</th><td id="rep-dut"></td></tr>
-          <tr><th scope="row">Reference</th><td id="rep-ref"></td></tr>
-          <tr><th scope="row">Criterion</th><td id="rep-crit"></td></tr>
-          <tr><th scope="row">Result</th><td id="rep-res"></td></tr>
-        </tbody>
-      </table>
-      <div class="report-body" id="reader-body"></div>
-      <table class="report-head report-foot">
-        <tbody>
-          <tr><th scope="row">Tested by</th><td>Javier Guerrero Solís</td></tr>
-          <tr><th scope="row">Verdict</th><td id="rep-verdict"></td></tr>
-        </tbody>
-      </table>
-    </article>
+    <div class="rd-bar">
+      <button class="rd-back" id="reader-close" type="button">Back to the bench</button>
+      <div class="rd-nav" id="rep-nav">
+        <button type="button" id="rep-prev" aria-label="Previous report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <span id="rep-pos"></span>
+        <button type="button" id="rep-next" aria-label="Next report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+    <div class="rd-scroll" id="rep-scroll">
+      <div class="rd-grid">
+        <figure class="rd-fig"><img id="rep-fig" alt=""></figure>
+        <article class="report">
+          <p class="rd-cat" id="rep-cat"></p>
+          <h2 id="report-title"></h2>
+          <div class="rd-actions"><a class="btn" id="rep-code" href="https://github.com/jguerrerosolis">Code and data on GitHub</a></div>
+          <p class="rd-sum" id="rep-sum"></p>
+          <table class="report-head">
+            <tbody>
+              <tr><th scope="row">Device under test</th><td id="rep-dut"></td></tr>
+              <tr><th scope="row">Reference</th><td id="rep-ref"></td></tr>
+              <tr><th scope="row">Criterion</th><td id="rep-crit"></td></tr>
+              <tr><th scope="row">Result</th><td id="rep-res"></td></tr>
+            </tbody>
+          </table>
+          <div class="report-body" id="reader-body"></div>
+          <table class="report-head report-foot">
+            <tbody>
+              <tr><th scope="row">Tested by</th><td>Javier Guerrero Solís</td></tr>
+              <tr><th scope="row">Verdict</th><td id="rep-verdict"></td></tr>
+            </tbody>
+          </table>
+        </article>
+      </div>
+    </div>
   </dialog>
+
 </body>
 </html>

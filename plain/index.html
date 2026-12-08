@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" data-base="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Javier Guerrero Solís · test register</title>
+  <meta name="description" content="Independent research in biomedical engineering. Every device idea is tested against a criterion fixed in advance, and the results are published whether the idea survives or dies.">
+  <meta name="theme-color" content="#f5f7f1">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../bench.js"></script>
+</head>
+<body class="plain">
+  <a class="skip" href="#shelf">Skip to the reports</a>
+
+  <header class="top">
+    <a class="brand" href="./">Javier Guerrero Solís</a>
+    <nav aria-label="Sections">
+      <a href="#shelf">Reports</a>
+      <a href="#about">About</a>
+      <a href="#contact">Elsewhere</a>
+    </nav>
+    <a class="corner-btn inline" href="../">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18M5 10v9M19 10v9M8 10V6h8v4"/></svg>
+      Back to the bench
+    </a>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <h1 id="title">I test what medical devices promise.</h1>
+      <div class="hero-body">
+        <p>I'm a biomedical engineer in Málaga. I take a device idea or a clause of a standard, write down the number
+          that would kill it, and run the cheapest test that could. The results are published whichever way they go.</p>
+        <p>One paper is under review. Ten device ideas were tested and abandoned. I'm open to clinical partners.</p>
+        <p class="hero-links"><a href="../">Open the bench</a><a href="#about">How I work</a></p>
+      </div>
+    </section>
+
+    <section class="shelf" id="shelf" aria-labelledby="shelf-title">
+      <div class="shelf-head">
+        <div>
+          <h2 id="shelf-title">Test reports</h2>
+          <p>Thirteen entries. Pick one to read the report and run the test.</p>
+        </div>
+      </div>
+      <div class="shelf-track" id="shelf-track"></div>
+      <div class="shelf-board" aria-hidden="true"></div>
+      <div class="shelf-nav">
+        <button type="button" class="round" id="shelf-prev" aria-label="Scroll back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <a class="btn" href="#register" id="open-register">Full register</a>
+        <button type="button" class="round" id="shelf-next" aria-label="Scroll forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </section>
+
+    <details class="register" id="register">
+      <summary>The full register: criterion, result and verdict for every entry</summary>
+      <div class="register-tools">
+        <label class="search"><span>Search</span><input type="search" id="reg-search" placeholder="Entry, criterion or number"></label>
+        <div class="seg" id="reg-tabs" role="group" aria-label="Filter entries">
+          <button type="button" class="on" data-c="all" aria-pressed="true">All</button>
+          <button type="button" data-c="project" aria-pressed="false">Projects</button>
+          <button type="button" data-c="kill" aria-pressed="false">Kill tests</button>
+        </div>
+      </div>
+      <table class="ledger">
+        <thead>
+          <tr><th scope="col">No.</th><th scope="col">Entry</th><th scope="col">Criterion fixed in advance</th><th scope="col">Measured</th><th scope="col">Verdict</th></tr>
+        </thead>
+        <tbody id="reg-body"></tbody>
+      </table>
+      <p class="empty" id="reg-empty" hidden>No entry matches. <button type="button" id="reg-clear">Show all thirteen</button></p>
+    </details>
+
+    <section class="method" id="about" aria-labelledby="about-title">
+      <h2 id="about-title">How I work</h2>
+      <div class="method-body">
+        <p>I studied biomedical engineering and work on my own, with my own computer and no budget, so the cheapest test
+          that could kill an idea always comes first. My strongest ground is electrocardiography, from front-end circuits
+          to the conformance clauses of IEC 60601-2-25, and I also look outside electronics for measurements that are
+          done badly.</p>
+        <ol class="steps">
+          <li><b>A limitation with numbers.</b> What is measured badly today, by how much, and who is harmed.</li>
+          <li><b>A criterion that kills.</b> Written before any calculation, with the threshold for continuing.</li>
+          <li><b>The cheapest test first.</b> A model, an identifiability check or a bound, usually in a day.</li>
+          <li><b>Written up either way.</b> Survivors get proofs and data; failures get their numbers published.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="close" id="contact">
+    <h2>Elsewhere</h2>
+    <a class="mail" href="mailto:j.guerrerosolis.research@gmail.com">j.guerrerosolis.research@gmail.com</a>
+    <p>Open to clinical partners. Code is MIT-licensed unless a repository says otherwise; if you use a result or a
+      figure, cite the paper or the Zenodo record.</p>
+    <ul class="links">
+      <li><a href="https://github.com/jguerrerosolis">github.com/jguerrerosolis</a></li>
+      <li><a href="https://orcid.org/0009-0003-9755-0120">ORCID 0009-0003-9755-0120</a></li>
+      <li><a href="https://github.com/jguerrerosolis/iec-60601-2-25-st-fidelity">ST fidelity code</a></li>
+      <li><a href="https://github.com/jguerrerosolis/biomedical-kill-tests">Kill-test collection</a></li>
+    </ul>
+    <p class="fine">© 2026 Javier Guerrero Solís · Málaga</p>
+  </footer>
+
+  <!-- Experiments live here and are moved into a report when one is opened. -->
+  <div id="reports" hidden>
+    <article class="exp" id="impulse">
+      <h3>Run the impulse test</h3>
+      <p>A 3 mV pulse lasting 100 ms goes through a first-order high-pass filter. To pass, the trace must not move
+        more than 0.1 mV after the pulse, and its slope must stay under 0.30 mV/s. Move the cut-off.</p>
+      <canvas id="imp-canvas" width="880" height="300"></canvas>
+      <label class="slider">Cut-off <b id="imp-fc">0.05</b> Hz
+        <input type="range" id="imp-slider" min="0" max="1000" value="383"></label>
+      <p class="verdict" id="imp-verdict" aria-live="polite"></p>
+    </article>
+
+    <article class="exp" id="st">
+      <h3>Hide an ST elevation</h3>
+      <p>A beat-gated median filter passes the same impulse test, because it does nothing when it finds no beats.
+        On an ECG it can erase a +200 µV elevation. Move the heart rate.</p>
+      <canvas id="st-canvas" width="880" height="300"></canvas>
+      <div class="controls">
+        <label class="slider">Heart rate <b id="st-hr">50</b> bpm
+          <input type="range" id="st-slider" min="40" max="140" value="50"></label>
+        <div class="seg" role="group" aria-label="Baseline method">
+          <button type="button" data-m="none">None</button>
+          <button type="button" data-m="hp">High-pass 0.05 Hz</button>
+          <button type="button" data-m="med" class="on">Gated median</button>
+        </div>
+      </div>
+      <p class="verdict" id="st-verdict" aria-live="polite"></p>
+    </article>
+
+    <article class="exp" id="kill-tests">
+      <h3>The gate</h3>
+      <p>Ten ideas, each with a pass line written before the first calculation. Pick one.</p>
+      <div class="gate">
+        <ul id="gate-list" class="gate-list"></ul>
+        <div class="gate-detail" id="gate-detail" aria-live="polite"></div>
+      </div>
+    </article>
+  </div>
+
+  <dialog class="reader" id="reader" aria-labelledby="report-title">
+    <div class="rd-bar">
+      <button class="rd-back" id="reader-close" type="button">Back to the reports</button>
+      <div class="rd-nav" id="rep-nav">
+        <button type="button" id="rep-prev" aria-label="Previous report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <span id="rep-pos"></span>
+        <button type="button" id="rep-next" aria-label="Next report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+    <div class="rd-scroll" id="rep-scroll">
+      <div class="rd-grid">
+        <figure class="rd-fig"><img id="rep-fig" alt=""></figure>
+        <article class="report">
+          <p class="rd-cat" id="rep-cat"></p>
+          <h2 id="report-title"></h2>
+          <div class="rd-actions"><a class="btn" id="rep-code" href="https://github.com/jguerrerosolis">Code and data on GitHub</a></div>
+          <p class="rd-sum" id="rep-sum"></p>
+          <table class="report-head">
+            <tbody>
+              <tr><th scope="row">Device under test</th><td id="rep-dut"></td></tr>
+              <tr><th scope="row">Reference</th><td id="rep-ref"></td></tr>
+              <tr><th scope="row">Criterion</th><td id="rep-crit"></td></tr>
+              <tr><th scope="row">Result</th><td id="rep-res"></td></tr>
+            </tbody>
+          </table>
+          <div class="report-body" id="reader-body"></div>
+          <table class="report-head report-foot">
+            <tbody>
+              <tr><th scope="row">Tested by</th><td>Javier Guerrero Solís</td></tr>
+              <tr><th scope="row">Verdict</th><td id="rep-verdict"></td></tr>
+            </tbody>
+          </table>
+        </article>
+      </div>
+    </div>
+  </dialog>
+
+</body>
+</html>

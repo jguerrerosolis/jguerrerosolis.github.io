@@ -27,9 +27,6 @@ const C = {
   accent: 0xb8322b, amber: 0xb08a2a, brass: 0xb8914a, steel: 0xa9aeab, rubber: 0x232624, tissue: 0xd99b8f,
 };
 
-// ---------- view switch (lab / plain) ----------
-// The switch itself lives in bench.js so it works even if this module fails to load.
-addEventListener("viewchange", e => { if (e.detail === "lab") { resize(); invalidate(); } });
 
 // ---------- renderer ----------
 let renderer;
@@ -700,7 +697,6 @@ const MOVE_MS = 650;
 
 function render(now) {
   raf = 0;
-  if (root.dataset.view !== "lab") return;
   aimNow.lerp(aim, 0.12);
   if (move.k !== move.target) {
     const step = (now - (move.last || now)) / MOVE_MS;
@@ -723,9 +719,7 @@ function resize() {
   if (!w || !h) return;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  if (w > 760) camera.setViewOffset(w, h, -Math.min(0.12 * w, 220), 0.04 * h, w, h);
-  else camera.clearViewOffset();
-  const k = w > 760 ? 1.25 * Math.max(1, 1.75 / camera.aspect) : Math.min(3, Math.max(1, 2.1 / camera.aspect));
+  const k = w > 760 ? 1.12 * Math.max(1, 1.75 / camera.aspect) : Math.min(4.8, Math.max(1, 2.2 / camera.aspect));
   camHome.copy(LOOK).add(BASE.clone().sub(LOOK).multiplyScalar(k));
   camera.updateProjectionMatrix();
   invalidate();
@@ -735,7 +729,7 @@ new ResizeObserver(resize).observe(stage);
 new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(stage);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function tick() {
-  if (visible && !document.hidden && root.dataset.view === "lab" && !reader.open) { drawMonitor(performance.now()); invalidate(); }
+  if (visible && !document.hidden && !reader.open) { drawMonitor(performance.now()); invalidate(); }
 }
 drawMonitor(performance.now() + 4000);
 setInterval(tick, reduced ? 1000 : 50);
@@ -814,95 +808,15 @@ function placeTags() {
   }
 }
 
-// ---------- chart recorder ----------
-// A pen on a strip of ECG paper. Hovering an instrument drives the pen toward its measured value,
-// scaled so that the dashed line is the pass criterion. Red marks only the shortfall.
-const rec = document.getElementById("recorder"), rctx = rec.getContext("2d");
-const recLabel = document.getElementById("recorder-label");
-const pen = { x: 0, v: 0, target: 0, gap: false };
-let hist = new Float32Array(600), recRaf = 0;
-function recSize() {
-  const dpr = Math.min(devicePixelRatio, 2), w = Math.round(rec.clientWidth * dpr), h = Math.round(rec.clientHeight * dpr);
-  if (!w || !h || (w === rec.width && h === rec.height)) return;
-  rec.width = w; rec.height = h;
-  hist = new Float32Array(Math.ceil(w / (2 * dpr))).fill(pen.x);
-  drawRecorder();
-}
-function drawRecorder() {
-  const w = rec.width, h = rec.height, dpr = Math.min(devicePixelRatio, 2), ctx = rctx;
-  ctx.fillStyle = "#fbfcf8"; ctx.fillRect(0, 0, w, h);
-  const s = 8 * dpr;
-  for (let i = 0, x = 0; x <= w; i++, x += s) {
-    ctx.fillStyle = i % 5 ? "#f4dcd6" : "#e9b9ae"; ctx.fillRect(Math.round(x), 0, i % 5 ? 1 : Math.max(1, dpr), h);
-  }
-  for (let i = 0, y = h; y >= 0; i++, y -= s) {
-    ctx.fillStyle = i % 5 ? "#f4dcd6" : "#e9b9ae"; ctx.fillRect(0, Math.round(y), w, i % 5 ? 1 : Math.max(1, dpr));
-  }
-  const top = 40 * dpr, base = h - 12 * dpr, Y = v => base - v * (base - top);
-  // pass line
-  ctx.strokeStyle = "#14213a"; ctx.lineWidth = dpr; ctx.setLineDash([6 * dpr, 4 * dpr]);
-  ctx.beginPath(); ctx.moveTo(0, Y(1)); ctx.lineTo(w, Y(1)); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = "#14213a"; ctx.font = `500 ${12 * dpr}px "Barlow Semi Condensed", sans-serif`;
-  ctx.textAlign = "right"; ctx.fillText("PASS LINE", w - 10 * dpr, Y(1) - 5 * dpr); ctx.textAlign = "left";
-  // trace, newest sample at the pen
-  const penX = w * 0.82, step = 2 * dpr, n = hist.length;
-  ctx.strokeStyle = "#14213a"; ctx.lineWidth = 1.6 * dpr; ctx.beginPath();
-  for (let i = 0; i < n; i++) {
-    const x = penX - (n - 1 - i) * step;
-    if (x < -step) continue;
-    const y = Y(hist[i]);
-    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-  }
-  ctx.stroke();
-  // shortfall between the pen and the pass line
-  if (pen.gap && pen.x < 1) {
-    ctx.fillStyle = "#b8322b"; ctx.fillRect(penX - dpr, Y(1), 2 * dpr, Y(pen.x) - Y(1));
-  }
-  ctx.fillStyle = "#14213a"; ctx.beginPath(); ctx.arc(penX, Y(pen.x), 3.5 * dpr, 0, 7); ctx.fill();
-}
-function recStep() {
-  recRaf = 0;
-  pen.v = pen.v * 0.8 + (pen.target - pen.x) * 0.09;
-  pen.x += pen.v;
-  hist.copyWithin(0, 1); hist[hist.length - 1] = pen.x;
-  drawRecorder();
-  if (Math.abs(pen.v) > 1e-4 || Math.abs(pen.target - pen.x) > 1e-3) recRaf = requestAnimationFrame(recStep);
-}
-const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-const PLACES = { method: "Notebook: how each test is chosen", contact: "Letters: write to me", register: "File box: the full test register" };
-function printResult(key) {
-  const r = DATA.REPORTS[key];
-  let level = 0, html;
-  if (r && r.kill) {
-    level = Math.min(1.12, r.kill.got / r.kill.need);
-    html = `<b>${r.no}</b> ${esc(r.title)} · measured ${esc(r.meas)}, ${esc(r.measSub)} · <span class="${r.stamp[0] === "fail" ? "f" : ""}">${r.stamp[1]}</span>`;
-  } else if (r) {
-    html = `<b>${r.no}</b> ${esc(r.title)} · ${r.stamp[1]}`;
-  } else html = PLACES[key] || "";
-  recLabel.innerHTML = html;
-  pen.target = level; pen.gap = !!(r && r.kill);
-  if (reduced) { pen.x = level; pen.v = 0; hist.fill(level); drawRecorder(); }
-  else if (!recRaf) recRaf = requestAnimationFrame(recStep);
-}
-new ResizeObserver(recSize).observe(rec);
-// Touch screens have no hover: the recorder prints each result in turn while it is on screen.
-if (matchMedia("(hover: none)").matches) {
-  recLabel.textContent = "Tap a tag to open its report.";
-  const cycle = Object.keys(DATA.REPORTS).filter(k => !DATA.REPORTS[k].hidden);
-  let ci = 0, recVisible = false;
-  new IntersectionObserver(([e]) => { recVisible = e.isIntersecting; }).observe(rec);
-  setInterval(() => {
-    if (!recVisible || document.hidden || reader.open || root.dataset.view !== "lab") return;
-    printResult(cycle[ci++ % cycle.length]);
-  }, reduced ? 6000 : 3200);
-}
+function printResult() {}
 
 // ---------- opening a report ----------
-const SECTIONS = new Set(["method", "contact", "register"]);
+// Three objects lead off the bench: the notebook and the card index to the plain page, the letters to email.
+const ELSEWHERE = { method: "plain/#about", register: "plain/#register", contact: "mailto:j.guerrerosolis.research@gmail.com" };
 function openFrom(g) {
   const { key } = g.userData;
   hover(null);
-  if (SECTIONS.has(key)) { document.getElementById(key).scrollIntoView({ behavior: reduced ? "auto" : "smooth" }); return; }
+  if (ELSEWHERE[key]) { location.href = ELSEWHERE[key]; return; }
   if (!DATA.REPORTS[key] || !window.openReport) return;
   const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3());
   move.to.copy(camHome).lerp(c.clone().add(new THREE.Vector3(0, 0.25, 0.9)), 0.55);

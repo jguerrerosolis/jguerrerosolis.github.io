@@ -2,13 +2,7 @@
 (() => {
   "use strict";
 
-  // ---------- view switch: 3D lab or plain page ----------
-  window.setView = (v) => {
-    document.documentElement.dataset.view = v;
-    try { localStorage.setItem("view", v); } catch (e) { /* storage blocked */ }
-    dispatchEvent(new CustomEvent("viewchange", { detail: v }));
-  };
-  document.querySelectorAll("[data-set-view]").forEach(b => b.addEventListener("click", () => window.setView(b.dataset.setView)));
+  // If the bench has not started after 12 s, offer the plain page instead.
   setTimeout(() => { const lab = document.getElementById("lab"); if (lab && !lab.classList.contains("ready")) lab.classList.add("no-webgl"); }, 12000);
   const FS = 250;
   const C = { ink: "#14213a", accent: "#b8322b", grid1: "#f4dcd6", grid5: "#e9b9ae", ok: "#2e7a57" };
@@ -194,55 +188,114 @@
     function show(i) {
       const k = KILLS[i];
       [...list.querySelectorAll("button")].forEach((b, j) => { b.classList.toggle("on", i === j); b.setAttribute("aria-pressed", i === j); });
-      const f = v => v.toFixed(k.fmt ?? (v < 1 ? 3 : 1)) + k.unit;
-      const got = 100 * k.got / k.max, need = 100 * k.need / k.max;
       det.innerHTML = `<h4>${k.name}</h4><p>${k.crit}</p>
-        <div class="gauge"><div class="fill"></div><div class="gap" style="left:${got}%;width:${need - got}%"></div><div class="line" style="left:${need}%"></div></div>
-        <div class="gauge-legend"><span>Measured ${f(k.got)}</span><span>Needed ${f(k.need)}</span></div>
+        ${window.gaugeHTML(k)}
         <span class="stamp ${k.inconclusive ? "hold" : "fail"}">${k.inconclusive ? "Inconclusive" : "Fail"}</span>
         <p>${k.res} <a href="https://github.com/jguerrerosolis/biomedical-kill-tests/tree/main/${k.dir}">Code and numbers</a></p>`;
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        det.querySelector(".fill").style.transform = `scaleX(${got / 100})`;
-        det.querySelector(".gap").style.opacity = 1;
-      }));
+      window.runGauges(det);
     }
     window.gateShow = show;
-    show(1);
   })();
 
-  // ---------- reports and the register ----------
-  const P = "assets/prints/", KT = "https://github.com/jguerrerosolis/biomedical-kill-tests/tree/main/";
+  // ---------- reports ----------
+  // Pages below the root (plain/) set data-base="../" so asset paths still resolve.
+  const BASE = document.documentElement.dataset.base || "";
+  const P = BASE + "assets/prints/", GH = "https://github.com/jguerrerosolis/", KT = GH + "biomedical-kill-tests/tree/main/";
   const fmt = k => v => v.toFixed(k.fmt ?? (v < 1 ? 3 : 1)) + k.unit;
   const REPORTS = {
-    st: { no: "R-01", cat: "project", title: "IEC 60601-2-25 ST fidelity",
+    st: { no: "R-01", cat: "project", topic: "ECG standards", title: "IEC 60601-2-25 ST fidelity",
       dut: "Baseline filters of electrocardiographs", ref: "IEC 60601-2-25, impulse response test",
       crit: "A filter that passes the impulse test must keep a +200 µV ST elevation above 100 µV.",
       meas: "About half hidden", measSub: "by a beat-gated filter that passes", stamp: ["review", "Under review"],
-      body: "st" },
-    impulse: { no: "IEC", cat: "project", title: "The impulse test itself",
+      sum: "Every electrocardiograph filter has to pass the impulse test of IEC 60601-2-25. Passing it does not guarantee that an ST elevation survives the filter.",
+      print: P + "st-fidelity.png", code: GH + "iec-60601-2-25-st-fidelity", body: "st" },
+    impulse: { no: "IEC", cat: "project", topic: "Reference test", title: "The impulse test itself",
       dut: "First-order high-pass filter", ref: "IEC 60601-2-25: 3 mV pulse, 100 ms",
       crit: "Offset at most 0.1 mV and slope at most 0.30 mV/s after the pulse.",
-      stamp: ["review", "Reference test"], body: "impulse", hidden: true },
-    overload: { no: "R-02", cat: "project", title: "ECG front-end overload recovery",
+      stamp: ["review", "Reference test"], sum: "The conformance test every baseline filter must pass. Move the cut-off and see where a first-order filter starts to fail.",
+      code: GH + "iec-60601-2-25-st-fidelity", body: "impulse", hidden: true },
+    overload: { no: "R-02", cat: "project", topic: "Front-end circuits", title: "ECG front-end overload recovery",
       dut: "3.3 V single-supply ECG front-end", ref: "Recovery after an overload pulse",
       crit: "Not yet public.", meas: "Not yet public", stamp: ["prep", "In preparation"], print: P + "ecg-overload.png",
-      text: "How long a 3.3 V ECG front-end takes to recover after an overload pulse. Closed-form bounds checked against LTspice, an adversarial search and MIT-BIH." },
-    microwave: { no: "R-03", cat: "project", title: "Microwave sensing of muscle compression",
+      sum: "How long a 3.3 V ECG front-end takes to recover after an overload pulse. Closed-form bounds checked against LTspice, an adversarial search and MIT-BIH." },
+    microwave: { no: "R-03", cat: "project", topic: "Microwave sensing", title: "Microwave sensing of muscle compression",
       dut: "Antenna under a lying patient", ref: "Finite elements, openEMS, Cramér-Rao bounds",
       crit: "Not yet public.", meas: "Not yet public", stamp: ["prep", "In preparation"], print: P + "microwave.png",
-      text: "Can an antenna under a lying patient sense compression of deep muscle? Finite elements, openEMS simulations and Cramér-Rao bounds on what the reflected signal can tell." },
-    "kill-tests": { no: "KT", cat: "kill", title: "Ten kill tests", dut: "Ten device ideas", ref: "biomedical-kill-tests",
+      sum: "Can an antenna under a lying patient sense compression of deep muscle? Finite elements, openEMS simulations and Cramér-Rao bounds on what the reflected signal can tell." },
+    "kill-tests": { no: "KT", cat: "kill", topic: "Kill tests", title: "Ten kill tests", dut: "Ten device ideas", ref: "biomedical-kill-tests",
       crit: "Each idea had its own pass line, written before the first calculation.",
-      stamp: ["fail", "10 of 10 abandoned"], body: "kill-tests", idx: 1, hidden: true },
+      stamp: ["fail", "10 of 10 abandoned"], sum: "Ten device ideas, each with a pass line written before the first calculation. None of them reached it.",
+      print: P + "kill-tests.png", code: GH + "biomedical-kill-tests", body: "kill-tests", idx: 1, hidden: true },
   };
+  const OWN_PRINT = { bandage: "bandage.png", catheter: "catheter.png" };
   KILLS.forEach((k, i) => {
     const f = fmt(k);
-    REPORTS[k.id] = { no: "KT-" + String(i + 1).padStart(2, "0"), cat: "kill", title: k.name, dut: "Device idea, modelled", ref: "biomedical-kill-tests / " + k.dir,
+    REPORTS[k.id] = { no: "KT-" + String(i + 1).padStart(2, "0"), cat: "kill", topic: "Kill test", title: k.name,
+      dut: "Device idea, modelled", ref: "biomedical-kill-tests / " + k.dir,
       crit: k.crit, meas: f(k.got), measSub: "needed " + f(k.need), stamp: k.inconclusive ? ["hold", "Inconclusive"] : ["fail", "Fail"],
-      body: "kill-tests", idx: i, kill: k };
+      sum: k.res, print: OWN_PRINT[k.id] ? P + OWN_PRINT[k.id] : null, code: KT + k.dir, kill: k };
+  });
+  const ORDER = Object.keys(REPORTS).filter(k => !REPORTS[k].hidden);
+
+  // A print for entries without one: the result drawn on ECG paper, measured against the pass line.
+  const artCache = {};
+  function art(key) {
+    const r = REPORTS[key];
+    if (r.print) return r.print;
+    if (artCache[key]) return artCache[key];
+    const cv = document.createElement("canvas"); cv.width = cv.height = 640;
+    const ctx = cv.getContext("2d");
+    ecgGrid(ctx, 640, 640, 16);
+    ctx.font = "600 30px 'Barlow Semi Condensed', sans-serif"; ctx.fillStyle = C.ink;
+    ctx.fillText(r.no, 40, 64);
+    if (r.kill) {
+      const k = r.kill, f = fmt(k), base = 560, top = 120, Y = v => base - v / k.max * (base - top);
+      const x0 = 120, bw = 220;
+      ctx.fillStyle = C.ink; ctx.fillRect(x0, Y(k.got), bw, base - Y(k.got));
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, Y(k.need), bw, Y(k.got) - Y(k.need)); ctx.clip();
+      ctx.strokeStyle = C.accent; ctx.lineWidth = 4;
+      for (let s = -bw; s < 700; s += 14) { ctx.beginPath(); ctx.moveTo(x0 + s, Y(k.need) + 400); ctx.lineTo(x0 + s + 400, Y(k.need)); ctx.stroke(); }
+      ctx.restore();
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.setLineDash([14, 10]);
+      ctx.beginPath(); ctx.moveTo(60, Y(k.need)); ctx.lineTo(600, Y(k.need)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = C.ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(60, base); ctx.lineTo(600, base); ctx.stroke();
+      ctx.font = "500 26px 'Barlow Semi Condensed', sans-serif";
+      ctx.fillText("pass line " + f(k.need), 60, Y(k.need) - 14);
+      const lab = "measured " + f(k.got);
+      ctx.fillText(lab, Math.min(x0 + bw + 18, 620 - ctx.measureText(lab).width), Math.min(base - 14, Math.max(Y(k.got) + 26, Y(k.need) + 50)));
+    } else {
+      const X = t => 60 + t / 2 * 520, Yv = v => 470 - v * 110;
+      ctx.strokeStyle = C.ink; ctx.globalAlpha = 0.35; ctx.lineWidth = 3; ctx.beginPath();
+      ctx.moveTo(X(0), Yv(0)); ctx.lineTo(X(0.2), Yv(0)); ctx.lineTo(X(0.2), Yv(3)); ctx.lineTo(X(0.3), Yv(3)); ctx.lineTo(X(0.3), Yv(0)); ctx.lineTo(X(2), Yv(0)); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.strokeStyle = C.accent; ctx.lineWidth = 4; ctx.beginPath();
+      const tau = 1 / (2 * Math.PI * 0.05);
+      for (let i = 0; i <= 400; i++) { const t = i / 200, s = t - 0.2; let y = 0; if (s >= 0 && s < 0.1) y = 3 * Math.exp(-s / tau); else if (s >= 0.1) y = 3 * (Math.exp(-s / tau) - Math.exp(-(s - 0.1) / tau)); i ? ctx.lineTo(X(t), Yv(y)) : ctx.moveTo(X(t), Yv(y)); }
+      ctx.stroke();
+    }
+    return (artCache[key] = cv.toDataURL("image/png"));
+  }
+  // Prints drawn before the label font arrived would keep a fallback face: redraw them once it loads.
+  const ART_FONT = "500 26px 'Barlow Semi Condensed'";
+  if (!document.fonts.check(ART_FONT)) Promise.all([document.fonts.load(ART_FONT), document.fonts.load("600 30px 'Barlow Semi Condensed'")]).then(() => {
+    for (const k in artCache) delete artCache[k];
+    document.querySelectorAll("img[data-art]").forEach(img => { img.src = art(img.dataset.art); });
   });
 
+  function gaugeHTML(k) {
+    const f = fmt(k), got = 100 * k.got / k.max, need = 100 * k.need / k.max;
+    return `<div class="gauge" data-got="${got / 100}"><div class="fill"></div><div class="gap" style="left:${got}%;width:${need - got}%"></div><div class="line" style="left:${need}%"></div></div>
+      <div class="gauge-legend"><span>Measured ${f(k.got)}</span><span>Needed ${f(k.need)}</span></div>`;
+  }
+  function runGauges(el) {
+    requestAnimationFrame(() => requestAnimationFrame(() => el.querySelectorAll(".gauge").forEach(g => {
+      g.querySelector(".fill").style.transform = `scaleX(${g.dataset.got})`;
+      g.querySelector(".gap").style.opacity = 1;
+    })));
+  }
+  window.gaugeHTML = gaugeHTML; window.runGauges = runGauges;
+
   const reader = document.getElementById("reader"), rbody = document.getElementById("reader-body");
+  const $ = id => document.getElementById(id);
   let slot = null, current = null;
   function borrow(id) {
     const el = document.getElementById(id);
@@ -256,52 +309,80 @@
   const stampHTML = st => `<span class="stamp ${st[0]}">${st[1]}</span>`;
   function fill(key) {
     const r = REPORTS[key];
-    document.getElementById("rep-no").textContent = r.no;
-    document.getElementById("report-title").textContent = r.title;
-    document.getElementById("rep-dut").textContent = r.dut;
-    document.getElementById("rep-ref").textContent = r.ref;
-    document.getElementById("rep-crit").textContent = r.crit;
-    document.getElementById("rep-res").textContent = r.meas ? r.meas + (r.measSub ? ", " + r.measSub : "") : "Run the test below.";
-    document.getElementById("rep-verdict").innerHTML = stampHTML(r.stamp);
+    $("rep-cat").textContent = r.no + " · " + r.topic;
+    $("report-title").textContent = r.title;
+    $("rep-fig").src = art(key); $("rep-fig").dataset.art = key;
+    $("rep-sum").textContent = r.sum || "";
+    const code = $("rep-code"); code.hidden = !r.code; if (r.code) code.href = r.code;
+    $("rep-dut").textContent = r.dut;
+    $("rep-ref").textContent = r.ref;
+    $("rep-crit").textContent = r.crit;
+    $("rep-res").textContent = r.meas ? r.meas + (r.measSub ? ", " + r.measSub : "") : "Run the test below.";
+    $("rep-verdict").innerHTML = stampHTML(r.stamp);
+    const i = ORDER.indexOf(key);
+    $("rep-nav").hidden = i < 0;
+    $("rep-pos").textContent = i < 0 ? "" : `${i + 1} / ${ORDER.length}`;
     giveBack();
-    if (r.body) {
-      borrow(r.body);
-      if (r.idx !== undefined && window.gateShow) window.gateShow(r.idx);
-    } else {
-      rbody.innerHTML = `<img class="paper-fig" src="${r.print}" alt=""><p>${r.text}</p><p>The write-up and code will be published here.</p>`;
-    }
+    if (r.kill) { rbody.innerHTML = gaugeHTML(r.kill); runGauges(rbody); }
+    else if (r.body) { borrow(r.body); if (r.idx !== undefined && window.gateShow) window.gateShow(r.idx); }
+    else rbody.innerHTML = `<p class="soon">The write-up and code will be published here.</p>`;
   }
   // Open a report. Every report is addressable by URL hash, and Back closes it.
   window.openReport = (key, push = true) => {
     if (!REPORTS[key]) return;
     fill(key); current = key;
     if (!reader.open) reader.showModal();
-    reader.scrollTop = 0;
-    document.getElementById("reader-close").focus({ preventScroll: true });
-    requestAnimationFrame(() => { reader.scrollTop = 0; });
-    if (push && location.hash !== "#" + key) history.pushState({ report: key }, "", "#" + key);
+    $("rep-scroll").scrollTop = 0;
+    $("reader-close").focus({ preventScroll: true });
+    requestAnimationFrame(() => { $("rep-scroll").scrollTop = 0; });
+    if (push === "replace") history.replaceState({ report: key }, "", "#" + key);
+    else if (push && location.hash !== "#" + key) history.pushState({ report: key }, "", "#" + key);
   };
+  const step = d => { const i = ORDER.indexOf(current); if (i >= 0) window.openReport(ORDER[(i + d + ORDER.length) % ORDER.length], "replace"); };
+  $("rep-prev").addEventListener("click", () => step(-1));
+  $("rep-next").addEventListener("click", () => step(1));
+  reader.addEventListener("keydown", e => {
+    if (e.target.closest("input, textarea, select")) return;
+    if (e.key === "ArrowRight") step(1); else if (e.key === "ArrowLeft") step(-1);
+  });
   reader.addEventListener("close", () => {
     giveBack();
     if (current && location.hash === "#" + current) history.pushState(null, "", location.pathname + location.search);
     current = null;
   });
-  document.getElementById("reader-close").addEventListener("click", () => reader.close());
+  $("reader-close").addEventListener("click", () => reader.close());
   reader.addEventListener("click", e => { if (e.target === reader) reader.close(); });
   const route = () => {
     const h = decodeURIComponent(location.hash.slice(1));
     if (REPORTS[h]) window.openReport(h, false);
     else if (reader.open) { current = null; reader.close(); }
+    if (h === "register" && $("register")) $("register").open = true;
   };
   addEventListener("popstate", route);
   addEventListener("hashchange", route);
 
+  // ---------- the shelf (plain page) ----------
+  (function shelf() {
+    const track = $("shelf-track"); if (!track) return;
+    ORDER.forEach((key, i) => {
+      const r = REPORTS[key], b = document.createElement("button");
+      b.type = "button"; b.className = "card";
+      b.innerHTML = `<span class="card-art"><img src="${art(key)}" data-art="${key}" alt="" loading="lazy">${stampHTML(r.stamp)}</span>
+        <span class="card-label"><small>${r.topic} · ${String(i + 1).padStart(2, "0")}/${ORDER.length}</small><b>${r.title}</b></span>`;
+      b.addEventListener("click", () => window.openReport(key));
+      track.appendChild(b);
+    });
+    const by = d => track.scrollBy({ left: d * (track.querySelector(".card").offsetWidth + 24) * 2, behavior: reduced ? "auto" : "smooth" });
+    $("shelf-prev").addEventListener("click", () => by(-1));
+    $("shelf-next").addEventListener("click", () => by(1));
+  })();
+
   (function register() {
-    const body = document.getElementById("reg-body"); if (!body) return;
-    const q = document.getElementById("reg-search"), tabs = [...document.querySelectorAll("#reg-tabs button")], empty = document.getElementById("reg-empty");
+    const body = $("reg-body"); if (!body) return;
+    const q = $("reg-search"), tabs = [...document.querySelectorAll("#reg-tabs button")], empty = $("reg-empty");
     let cat = "all";
-    Object.entries(REPORTS).filter(([, r]) => !r.hidden).forEach(([key, r]) => {
-      const tr = document.createElement("tr");
+    ORDER.forEach(key => {
+      const r = REPORTS[key], tr = document.createElement("tr");
       tr.dataset.c = r.cat; tr.dataset.s = [r.no, r.title, r.crit, r.meas, r.stamp[1]].join(" ").toLowerCase();
       tr.innerHTML = `<td class="no">${r.no}</td>
         <td class="entry"><button type="button">${r.title}</button>${r.cat === "project" ? `<small>${r.dut}</small>` : ""}</td>
@@ -322,11 +403,11 @@
       tabs.forEach(o => { o.classList.toggle("on", o === b); o.setAttribute("aria-pressed", o === b); });
       filter();
     }));
-    document.getElementById("reg-clear").addEventListener("click", () => { q.value = ""; tabs[0].click(); });
+    $("reg-clear").addEventListener("click", () => { q.value = ""; tabs[0].click(); });
   })();
 
   window.LAB_DATA = { KILLS, REPORTS };
   route();
   // The browser scrolls to a fragment target after load; some targets now live inside the report.
-  addEventListener("load", () => { if (reader.open) reader.scrollTop = 0; });
+  addEventListener("load", () => { if (reader.open) $("rep-scroll").scrollTop = 0; });
 })();
