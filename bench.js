@@ -1,6 +1,15 @@
 // Live experiments for the bench. Everything is computed in the browser; no data leaves the page.
 (() => {
   "use strict";
+
+  // ---------- view switch: 3D lab or plain page ----------
+  window.setView = (v) => {
+    document.documentElement.dataset.view = v;
+    try { localStorage.setItem("view", v); } catch (e) { /* storage blocked */ }
+    dispatchEvent(new CustomEvent("viewchange", { detail: v }));
+  };
+  document.querySelectorAll("[data-set-view]").forEach(b => b.addEventListener("click", () => window.setView(b.dataset.setView)));
+  setTimeout(() => { const lab = document.getElementById("lab"); if (lab && !lab.classList.contains("ready")) lab.classList.add("no-webgl"); }, 12000);
   const FS = 250;
   const C = { ink: "#1d2742", muted: "#9aa1b3", accent: "#b23a48", trace: "#ff6f7d", grid1: "#f1d6cf", grid5: "#e6b2a8", ok: "#2f7d5b" };
 
@@ -280,4 +289,5 @@
     if (el && el.parentElement === ul) { el.classList.add("open"); setTimeout(() => el.scrollIntoView({ block: "center" }), 50); }
     window.addEventListener("hashchange", () => { const e = document.getElementById(location.hash.slice(1)); if (e && e.parentElement === ul) e.classList.add("open"); });
   })();
+  window.LAB_DATA = { KILLS, PROJECTS };
 })();

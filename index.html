@@ -8,9 +8,25 @@
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <script>
+    (() => {
+      let v = "lab";
+      try { v = localStorage.getItem("view") || "lab"; } catch (e) {}
+      if (!window.WebGLRenderingContext) v = "plain";
+      document.documentElement.dataset.view = v;
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="lab.css">
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+    } }
+  </script>
   <script defer src="bench.js"></script>
+  <script type="module" src="lab.js"></script>
 </head>
 <body>
   <a class="skip" href="#projects">Skip to projects</a>
@@ -26,6 +42,8 @@
       <a href="#kill-tests">Kill tests</a>
       <a href="#about">About</a>
     </nav>
+    <button class="view-btn only-lab" data-set-view="plain">Plain view</button>
+    <button class="view-btn only-plain" data-set-view="lab">Back to the lab</button>
     <div class="icons">
       <a href="https://github.com/jguerrerosolis" aria-label="GitHub"><img src="assets/social/github.svg" alt=""></a>
       <a href="https://orcid.org/0009-0003-9755-0120" aria-label="ORCID"><img src="assets/social/orcid.svg" alt=""></a>
@@ -34,7 +52,38 @@
   </header>
 
   <main>
-    <section class="hero">
+    <section class="lab only-lab" id="lab" aria-label="Interactive lab bench">
+      <div class="lab-stage" id="lab-stage"></div>
+      <div class="lab-intro">
+        <p class="kicker">Biomedical engineering · standards · signals</p>
+        <h1>I test what medical devices promise.</h1>
+        <p class="lede">Every object on this bench is a project. Click one to open its notes, run its experiment or see
+          why it died.</p>
+      </div>
+      <p class="lab-hint">Click anything on the bench</p>
+      <div class="lab-tip" id="lab-tip" hidden></div>
+      <p class="lab-loading">Opening the lab…</p>
+      <p class="lab-fallback">The 3D lab needs WebGL. <button data-set-view="plain">Use the plain view</button></p>
+      <ul class="lab-objects" id="lab-objects" aria-label="Objects on the bench">
+        <li><button data-key="st">Patient monitor: ST fidelity</button></li>
+        <li><button data-key="impulse">Signal generator: impulse test</button></li>
+        <li><button data-key="gate">Tube rack: ten kill tests</button></li>
+        <li><button data-key="overload">Oscilloscope: overload recovery</button></li>
+        <li><button data-key="microwave">Horn antenna: microwave compression</button></li>
+        <li><button data-key="about">Notebook: how I work</button></li>
+        <li><button data-key="letters">Letters: get in touch</button></li>
+        <li><button data-key="files">File box: all project files</button></li>
+      </ul>
+    </section>
+
+    <dialog class="reader" id="reader" aria-label="Project notes">
+      <div class="reader-paper">
+        <button class="reader-close" id="reader-close">← Put it back</button>
+        <div id="reader-body"></div>
+      </div>
+    </dialog>
+
+    <section class="hero only-plain">
       <div class="hero-text">
         <p class="kicker">Biomedical engineering · standards · signals</p>
         <h1>I test what medical devices promise.</h1>
@@ -61,7 +110,7 @@
       </figure>
     </section>
 
-    <section class="shelf" aria-label="Prints">
+    <section class="shelf only-plain" aria-label="Prints">
       <a class="print" href="#st"><img src="assets/prints/st-fidelity.png" alt=""><span class="k">Standards</span><span>ST fidelity</span></a>
       <a class="print" href="#kill-tests"><img src="assets/prints/kill-tests.png" alt=""><span class="k">Method</span><span>Kill tests</span></a>
       <a class="print" href="#overload"><img src="assets/prints/ecg-overload.png" alt=""><span class="k">Circuits</span><span>Overload recovery</span></a>
@@ -145,7 +194,7 @@
         <p class="kicker">Notebook</p>
         <h2>About</h2>
       </header>
-      <div class="about">
+      <div class="about" id="about-body">
         <p>I studied biomedical engineering and work on my own, with my own computer and no budget, so the cheapest
           test that could kill an idea always comes first. My strongest ground is electrocardiography, from front-end
           circuits to the conformance clauses of IEC 60601-2-25, and I also look outside electronics for measurements
@@ -161,7 +210,7 @@
 
     <section id="elsewhere" class="section letters">
       <h2>Letters &amp; links</h2>
-      <div class="links">
+      <div class="links" id="letters-body">
         <a href="mailto:j.guerrerosolis.research@gmail.com"><img src="assets/social/mail.svg" alt=""> j.guerrerosolis.research@gmail.com</a>
         <a href="https://github.com/jguerrerosolis"><img src="assets/social/github.svg" alt=""> github.com/jguerrerosolis</a>
         <a href="https://orcid.org/0009-0003-9755-0120"><img src="assets/social/orcid.svg" alt=""> ORCID 0009-0003-9755-0120</a>
