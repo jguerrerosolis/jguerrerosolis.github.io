@@ -148,34 +148,34 @@
 
   // ---------- the gate ----------
   const KILLS = [
-    { id: "radial", hyp: "In patients on vasopressors the radial arterial line can read several mmHg below the aorta. The idea was that the shape of the radial waveform alone would reveal how big that gap is, without placing a femoral line.", how: "A simulated circulation (aorta, arm arteries, catheter) with 20 parameters over their physiological ranges. At eight operating points a global search looked for two patients whose gap differs by 10 mmHg but whose radial waves look the same. Regressors were then trained on 20,000 simulated patients.", found: "Every operating point had such a pair: radial waves differing by 0.053 mmHg or less, against at least 1 mmHg required. The best trained regressor reached an error of 4.0 mmHg, against 5.2 for always guessing the population mean.", why: "The arm is an unknown filter driven by an unknown aortic wave, and one waveform cannot separate the two. The only manoeuvre that broke the confusion, briefly occluding the hand, was already published as a bedside test in 1994.", name: "Radial-to-central pressure gap", got: 0.053, need: 1, max: 1.2, unit: " mmHg", better: "up",
+    { id: "radial", short: "Radial gap", metric: "waveform difference between cases 10 mmHg apart, mmHg", hyp: "In patients on vasopressors the radial arterial line can read several mmHg below the aorta. The idea was that the shape of the radial waveform alone would reveal how big that gap is, without placing a femoral line.", how: "A simulated circulation (aorta, arm arteries, catheter) with 20 parameters over their physiological ranges. At eight operating points a global search looked for two patients whose gap differs by 10 mmHg but whose radial waves look the same. Regressors were then trained on 20,000 simulated patients.", found: "Every operating point had such a pair: radial waves differing by 0.053 mmHg or less, against at least 1 mmHg required. The best trained regressor reached an error of 4.0 mmHg, against 5.2 for always guessing the population mean.", why: "The arm is an unknown filter driven by an unknown aortic wave, and one waveform cannot separate the two. The only manoeuvre that broke the confusion, briefly occluding the hand, was already published as a bedside test in 1994.", name: "Radial-to-central pressure gap", got: 0.053, need: 1, max: 1.2, unit: " mmHg", better: "up",
       crit: "Two cases 10 mmHg apart must give radial waveforms that differ by at least 1 mmHg.",
       res: "They differ by 0.053 mmHg or less, so the gap is not identifiable from the radial wave alone.", dir: "radial-central-pressure-gap" },
-    { id: "catheter", hyp: "Nerve-block catheters often slip back out of the anaesthetic depot without any visible sign. Four ring electrodes at unequal spacing near the tip, as in well-logging tools, could measure resistivity at several depths and detect the slip against a baseline taken after placement.", how: "An axisymmetric finite-volume model of catheter, fibrin sheath, depot and tissue, checked against analytical solutions. 60 simulated patients with sheath, depot size and conductivities varied. For each failure state, its distance in noise units to the nearest working state. The same test with four equally spaced rings, the layout of the closest patent.", found: "Withdrawal was told apart in 94.7 % of cases, against 95 % required. Equally spaced rings reached 94.5 %. Counting by patient, the interval runs from 89 % to 99 %, so the result cannot tell 95 % from 90 %.", why: "Not the 0.3 points. The unequal spacing was the only new element, and it gave no advantage over the equally spaced layout already patented for insulin cannulas, so there was no invention left. The write-up lists the model's known limitations.", name: "Catheter laterolog rings", got: 94.7, need: 95, max: 100, lo: 80, unit: " %",
+    { id: "catheter", short: "Catheter rings", metric: "withdrawals told apart, %", hyp: "Nerve-block catheters often slip back out of the anaesthetic depot without any visible sign. Four ring electrodes at unequal spacing near the tip, as in well-logging tools, could measure resistivity at several depths and detect the slip against a baseline taken after placement.", how: "An axisymmetric finite-volume model of catheter, fibrin sheath, depot and tissue, checked against analytical solutions. 60 simulated patients with sheath, depot size and conductivities varied. For each failure state, its distance in noise units to the nearest working state. The same test with four equally spaced rings, the layout of the closest patent.", found: "Withdrawal was told apart in 94.7 % of cases, against 95 % required. Equally spaced rings reached 94.5 %. Counting by patient, the interval runs from 89 % to 99 %, so the result cannot tell 95 % from 90 %.", why: "Not the 0.3 points. The unequal spacing was the only new element, and it gave no advantage over the equally spaced layout already patented for insulin cannulas, so there was no invention left. The write-up lists the model's known limitations.", name: "Catheter laterolog rings", got: 94.7, need: 95, max: 100, lo: 80, unit: " %",
       crit: "Detect catheter withdrawal in at least 95 % of simulated cases.",
       res: "94.7 %, and equally spaced rings, the known layout, reached 94.5 %.", dir: "catheter-laterolog-impedance" },
-    { id: "bandage", hyp: "Nurses hit the target pressure of a compression bandage in few applications, and checking it needs a sensor slid under the bandage. The speed of a bending wave along the bandage depends on its tension, and modelling the leg underneath could turn that speed into pressure.", how: "An exact dispersion model of a tensioned bandage on viscoelastic tissue over bone, verified against known limits. Two million simulated legs. The inversion at three frequencies was compared with the classic free-fabric formula, calibrated once.", found: "The wave can be measured in 95.7 % of legs. The inversion puts pressure within ±5 mmHg in 66.6 % of them, against 95 % required, and its worst-case error is only 16 % lower than that of the simple formula.", why: "Tissue viscosity kills the wave above about 1.5 kHz, and mode mixing spoils it below 500 Hz. In the narrow band left, bandage tension and tissue stiffness change the wave in the same way.", name: "Bandage flexural wave", got: 66.6, need: 95, max: 100, unit: " %",
+    { id: "bandage", short: "Bandage wave", metric: "legs within ±5 mmHg, %", hyp: "Nurses hit the target pressure of a compression bandage in few applications, and checking it needs a sensor slid under the bandage. The speed of a bending wave along the bandage depends on its tension, and modelling the leg underneath could turn that speed into pressure.", how: "An exact dispersion model of a tensioned bandage on viscoelastic tissue over bone, verified against known limits. Two million simulated legs. The inversion at three frequencies was compared with the classic free-fabric formula, calibrated once.", found: "The wave can be measured in 95.7 % of legs. The inversion puts pressure within ±5 mmHg in 66.6 % of them, against 95 % required, and its worst-case error is only 16 % lower than that of the simple formula.", why: "Tissue viscosity kills the wave above about 1.5 kHz, and mode mixing spoils it below 500 Hz. In the narrow band left, bandage tension and tissue stiffness change the wave in the same way.", name: "Bandage flexural wave", got: 66.6, need: 95, max: 100, unit: " %",
       crit: "Pressure within ±5 mmHg in at least 95 % of legs.",
       res: "66.6 %. The wave is measurable, but the tissue underneath blurs the tension.", dir: "bandage-tension-flexural-wave" },
-    { id: "incubator", hyp: "A preterm infant's evaporative water loss is estimated today from weights and daily fluid balances. The incubator already controls humidity, so its vapour balance (water added plus water evaporated equals water carried out by the air) could give that loss continuously and without contact.", how: "A Monte Carlo of the vapour balance with 100,000 scenarios, drawing humidity and flow sensor errors, air renewal and conditions from realistic ranges, then repeated with sensor errors scaled down.", found: "41.2 % of scenarios were within ±20 mL/kg/day, against 80 % required.", why: "The infant's evaporation is only about 6.5 % of the water leaving with the air, so ordinary sensor errors swamp it. Raising humidity does not help: it raises the air term and lowers the infant's evaporation at once.", name: "Incubator vapour balance", got: 41.2, need: 80, max: 100, unit: " %",
+    { id: "incubator", short: "Incubator balance", metric: "scenarios within ±20 mL/kg/day, %", hyp: "A preterm infant's evaporative water loss is estimated today from weights and daily fluid balances. The incubator already controls humidity, so its vapour balance (water added plus water evaporated equals water carried out by the air) could give that loss continuously and without contact.", how: "A Monte Carlo of the vapour balance with 100,000 scenarios, drawing humidity and flow sensor errors, air renewal and conditions from realistic ranges, then repeated with sensor errors scaled down.", found: "41.2 % of scenarios were within ±20 mL/kg/day, against 80 % required.", why: "The infant's evaporation is only about 6.5 % of the water leaving with the air, so ordinary sensor errors swamp it. Raising humidity does not help: it raises the air term and lowers the infant's evaporation at once.", name: "Incubator vapour balance", got: 41.2, need: 80, max: 100, unit: " %",
       crit: "Infant water loss within ±20 mL/kg/day in at least 80 % of scenarios.",
       res: "41.2 %. The infant's evaporation is 6.5 % of the water leaving with the air.", dir: "incubator-water-loss" },
-    { id: "bladder", hyp: "During continuous bladder irrigation after prostate surgery, the retained volume is tracked with a weight balance whose error builds up. A small saline bolus in the inflow, read by a conductivity cell on the outflow, could give the absolute bladder volume from the shape of the washout curve.", how: "Simulated washout curves with mixing, part of the inflow short-circuiting to the drainage eyes, noise and drift. Volume, short-circuit fraction and delay were fitted inside a 30 minute window, from several starting values.", found: "51.0 % of scenarios were within 25 % or 30 mL, against 80 % required. Without noise the same fit reached 92.5 %.", why: "Irrigation flow is low, about 10 mL/min, so with strong short-circuiting the tail of the curve lasts hours and looks like baseline drift. Over hours the existing weight balance is better, and it already detects obstruction within minutes.", name: "Bladder tracer curve", got: 51.0, need: 80, max: 100, unit: " %",
+    { id: "bladder", short: "Bladder tracer", metric: "scenarios within 25 % or 30 mL, %", hyp: "During continuous bladder irrigation after prostate surgery, the retained volume is tracked with a weight balance whose error builds up. A small saline bolus in the inflow, read by a conductivity cell on the outflow, could give the absolute bladder volume from the shape of the washout curve.", how: "Simulated washout curves with mixing, part of the inflow short-circuiting to the drainage eyes, noise and drift. Volume, short-circuit fraction and delay were fitted inside a 30 minute window, from several starting values.", found: "51.0 % of scenarios were within 25 % or 30 mL, against 80 % required. Without noise the same fit reached 92.5 %.", why: "Irrigation flow is low, about 10 mL/min, so with strong short-circuiting the tail of the curve lasts hours and looks like baseline drift. Over hours the existing weight balance is better, and it already detects obstruction within minutes.", name: "Bladder tracer curve", got: 51.0, need: 80, max: 100, unit: " %",
       crit: "Bladder volume within max(25 %, 30 mL) in at least 80 % of scenarios, 30 min window.",
       res: "51.0 % of scenarios within the criterion. At low irrigation flow the washout tail looks like baseline drift.", dir: "bladder-tracer" },
-    { id: "uterus", hyp: "After birth, uterine atony is caught by hand. A belt that presses the abdomen with punches of several radii could separate the abdominal wall from the uterus and track uterine firmness continuously, with a softening alarm.", how: "A contact model of a layer on a half-space, verified against known limits. A simulated population of wall thicknesses and stiffnesses, inverting uterine firmness from the forces at three radii with 5 % noise.", found: "46.1 % of cases were within ±30 %, against 80 % required. A single radius gave 23.8 %; thin walls or 2 % noise did not reach the line either.", why: "The inversion is ill-conditioned: 100 % correct without noise, 78 % at 1 % noise, 46 % at 5 %. A firm uterus under a soft wall is barely visible through it.", name: "Uterine firmness belt", got: 46.1, need: 80, max: 100, unit: " %",
+    { id: "uterus", short: "Uterine belt", metric: "cases within ±30 %, %", hyp: "After birth, uterine atony is caught by hand. A belt that presses the abdomen with punches of several radii could separate the abdominal wall from the uterus and track uterine firmness continuously, with a softening alarm.", how: "A contact model of a layer on a half-space, verified against known limits. A simulated population of wall thicknesses and stiffnesses, inverting uterine firmness from the forces at three radii with 5 % noise.", found: "46.1 % of cases were within ±30 %, against 80 % required. A single radius gave 23.8 %; thin walls or 2 % noise did not reach the line either.", why: "The inversion is ill-conditioned: 100 % correct without noise, 78 % at 1 % noise, 46 % at 5 %. A firm uterus under a soft wall is barely visible through it.", name: "Uterine firmness belt", got: 46.1, need: 80, max: 100, unit: " %",
       crit: "Uterine stiffness within ±30 % in at least 80 % of cases at 5 % noise.",
       res: "46.1 %. Wall and uterus cannot be separated at realistic noise.", dir: "uterine-firmness-indentation" },
-    { id: "mouthpiece", hyp: "In home spirometry without supervision, a leak at the lips or a closed glottis spoils the blow. A speaker and microphone in the mouthpiece, measuring acoustic impedance at 120 and 650 Hz just before the blow, could block bad manoeuvres.", how: "An acoustic model of mouthpiece, airway, leak and flowmeter, with the flowmeter resistance capped by the ATS/ERS back-pressure limit. A Monte Carlo of seven classes with 3000 draws each, and exploratory runs moving the source.", found: "Sensitivity for a 10 mm² lip leak was 28 % at 90 % specificity, against 90 % required. No source position reached the line.", why: "The flowmeter keeps the tube open, and that opening short-circuits the sound source, so the microphone hardly hears what lies behind the lips. Leaks also happen during the blow, when flow noise covers the probe.", name: "Acoustic spirometry mouthpiece", got: 28, need: 90, max: 100, unit: " %",
+    { id: "mouthpiece", short: "Spirometry", metric: "leaks detected at 90 % specificity, %", hyp: "In home spirometry without supervision, a leak at the lips or a closed glottis spoils the blow. A speaker and microphone in the mouthpiece, measuring acoustic impedance at 120 and 650 Hz just before the blow, could block bad manoeuvres.", how: "An acoustic model of mouthpiece, airway, leak and flowmeter, with the flowmeter resistance capped by the ATS/ERS back-pressure limit. A Monte Carlo of seven classes with 3000 draws each, and exploratory runs moving the source.", found: "Sensitivity for a 10 mm² lip leak was 28 % at 90 % specificity, against 90 % required. No source position reached the line.", why: "The flowmeter keeps the tube open, and that opening short-circuits the sound source, so the microphone hardly hears what lies behind the lips. Leaks also happen during the blow, when flow noise covers the probe.", name: "Acoustic spirometry mouthpiece", got: 28, need: 90, max: 100, unit: " %",
       crit: "Detect a 10 mm² lip leak with at least 90 % sensitivity at 90 % specificity.",
       res: "28 %. The open flowmeter short-circuits the sound source.", dir: "acoustic-spirometry-mouthpiece" },
-    { id: "lymphedema", hyp: "In lymphedema the share of fluid, fat and fibrosis decides the surgery, and today it needs MRI or elastography. Indenting the limb with two punch sizes and comparing the relaxation times could tell fluid-dominated tissue at the bedside.", how: "Finite elements for layered poroelastic and viscoelastic tissue, verified against theory. 120 simulated limbs in four tissue classes, with force curves for both radii including noise and drift.", found: "AUC 0.57 for fluid-dominated tissue, against 0.75 required. A single radius alone reached 0.72, so the second radius added nothing.", why: "The skin is 10 to 50 times stiffer than the tissue beneath and spreads the load like a plate, so the punch size stops mattering. The relaxation of skin and muscle dominates the signal.", name: "Two-radius indentation, lymphedema", got: 0.57, need: 0.75, max: 1, unit: "", fmt: 2,
+    { id: "lymphedema", short: "Two-radius indent", metric: "AUC, fluid against other tissue", hyp: "In lymphedema the share of fluid, fat and fibrosis decides the surgery, and today it needs MRI or elastography. Indenting the limb with two punch sizes and comparing the relaxation times could tell fluid-dominated tissue at the bedside.", how: "Finite elements for layered poroelastic and viscoelastic tissue, verified against theory. 120 simulated limbs in four tissue classes, with force curves for both radii including noise and drift.", found: "AUC 0.57 for fluid-dominated tissue, against 0.75 required. A single radius alone reached 0.72, so the second radius added nothing.", why: "The skin is 10 to 50 times stiffer than the tissue beneath and spreads the load like a plate, so the punch size stops mattering. The relaxation of skin and muscle dominates the signal.", name: "Two-radius indentation, lymphedema", got: 0.57, need: 0.75, max: 1, unit: "", fmt: 2,
       crit: "AUC of at least 0.75 for fluid-dominated tissue, and better than one radius.",
       res: "AUC 0.57; a single radius reached 0.72.", dir: "lymphedema-indentation" },
-    { id: "foslevodopa", hyp: "Subcutaneous foslevodopa causes nodules at the infusion site in almost every patient, and no mechanism has been proposed. The hypothesis was that tissue enzymes convert the prodrug near the cannula until free levodopa exceeds its solubility and precipitates.", how: "A steady-state model around the cannula tip with convection, diffusion, enzymatic conversion and absorption, in three tests of increasing realism. The last used saturable enzyme kinetics over 1500 scenarios.", found: "Levodopa exceeded its solubility in 1.1 % of scenarios, against 10 % needed for the mechanism to be plausible. The median local peak was 0.27 mg/mL against a solubility of 5.8 mg/mL.", why: "At the prodrug concentration near the cannula the enzymes run at their maximum rate, so local conversion is far slower than first-order estimates suggest. Precipitation does not explain the nodules.", name: "Foslevodopa infusion plume", got: 1.1, need: 10, max: 12, unit: " %",
+    { id: "foslevodopa", short: "Foslevodopa plume", metric: "scenarios above levodopa solubility, %", hyp: "Subcutaneous foslevodopa causes nodules at the infusion site in almost every patient, and no mechanism has been proposed. The hypothesis was that tissue enzymes convert the prodrug near the cannula until free levodopa exceeds its solubility and precipitates.", how: "A steady-state model around the cannula tip with convection, diffusion, enzymatic conversion and absorption, in three tests of increasing realism. The last used saturable enzyme kinetics over 1500 scenarios.", found: "Levodopa exceeded its solubility in 1.1 % of scenarios, against 10 % needed for the mechanism to be plausible. The median local peak was 0.27 mg/mL against a solubility of 5.8 mg/mL.", why: "At the prodrug concentration near the cannula the enzymes run at their maximum rate, so local conversion is far slower than first-order estimates suggest. Precipitation does not explain the nodules.", name: "Foslevodopa infusion plume", got: 1.1, need: 10, max: 12, unit: " %",
       crit: "Levodopa must exceed its solubility in at least 10 % of scenarios for precipitation to explain the nodules.",
       res: "1.1 % of 1500 scenarios; the median local peak is 0.27 mg/mL against 5.8 mg/mL solubility.", dir: "foslevodopa-infusion-plume" },
-    { id: "thermodilution", hyp: "Thermodilution misreads cardiac output in patients with tricuspid regurgitation, and studies disagree on the direction. Fitting a two-chamber model with backflow to the whole temperature curve could give a corrected value.", how: "Simulated right atrium and ventricle with regurgitant backflow, heat loss, breathing noise and thermistor lag in 150 cases. The monitor's standard integration was compared with the fitted model.", found: "The corrected fit was within ±10 % in every moderate or severe case, against 88 % for the monitor: a gain of 12 points where 15 were required, which is inconclusive.", why: "The model did not contain the error it was meant to fix. With regurgitation the monitor's bias was almost the same as without it, so there was nothing real to correct.", name: "Thermodilution with TR", got: 12, need: 15, max: 20, unit: " points", inconclusive: true,
+    { id: "thermodilution", short: "Thermodilution TR", metric: "points gained over the monitor", hyp: "Thermodilution misreads cardiac output in patients with tricuspid regurgitation, and studies disagree on the direction. Fitting a two-chamber model with backflow to the whole temperature curve could give a corrected value.", how: "Simulated right atrium and ventricle with regurgitant backflow, heat loss, breathing noise and thermistor lag in 150 cases. The monitor's standard integration was compared with the fitted model.", found: "The corrected fit was within ±10 % in every moderate or severe case, against 88 % for the monitor: a gain of 12 points where 15 were required, which is inconclusive.", why: "The model did not contain the error it was meant to fix. With regurgitation the monitor's bias was almost the same as without it, so there was nothing real to correct.", name: "Thermodilution with TR", got: 12, need: 15, max: 20, unit: " points", inconclusive: true,
       crit: "The corrected estimate must beat the monitor by at least 15 points (dies below 5).",
       res: "12 points: inconclusive. The model did not reproduce the clinical bias it was meant to correct, so the idea was dropped.", dir: "thermodilution-tricuspid-regurgitation" },
   ];
@@ -237,18 +237,26 @@
   const ORDER = Object.keys(REPORTS).filter(k => !REPORTS[k].hidden && !REPORTS[k].parent);
   const seqOf = key => REPORTS[key].parent ? REPORTS[REPORTS[key].parent].members : ORDER;
 
-  // Card art in the style of the printed figures: cream ECG paper, red and navy ink, no labels.
-  // Everything is drawn inside a margin, below the corner where the stamp sits, so nothing is cut.
+  // Card art: labelled explanatory figures on cream ECG paper. Drawn at 800 px inside a margin,
+  // below the top-right corner where the stamp sits. Labels are large enough to read on a card.
   const artCache = {};
-  const INK = { paper: "#fdf6ee", minor: "#f6d9d0", major: "#e6aba3", red: "#b8323f", navy: "#1e2742", slate: "#4d6178", grey: "#8a8a93", pale: "#d9d3cc" };
-  const S = 640, M = 56, TOP = 112, BOT = S - 56;
+  const INK = { paper: "#fdf6ee", minor: "#f7dfd7", major: "#ecbcb4", red: "#b8323f", navy: "#1e2742", slate: "#4d6178", grey: "#7c7c86", pass: "#2e7a57" };
+  const S = 800, L = "'Barlow Semi Condensed', sans-serif", R = "'STIX Two Text', Georgia, serif";
   function paper(ctx) {
     ctx.fillStyle = INK.paper; ctx.fillRect(0, 0, S, S);
-    for (const [step, col, w] of [[12.8, INK.minor, 1], [64, INK.major, 1.4]]) {
+    for (const [step, col, w] of [[16, INK.minor, 1], [80, INK.major, 1.4]]) {
       ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath();
       for (let p = 0; p <= S + 0.1; p += step) { ctx.moveTo(p, 0); ctx.lineTo(p, S); ctx.moveTo(0, p); ctx.lineTo(S, p); }
       ctx.stroke();
     }
+  }
+  function label(ctx, s, x, y, o = {}) {
+    ctx.font = `${o.w || 500} ${o.size || 34}px ${o.serif ? R : L}`; ctx.fillStyle = o.color || INK.navy;
+    ctx.textAlign = o.align || "left"; ctx.textBaseline = o.base || "alphabetic";
+    const w = ctx.measureText(s).width;
+    if (ctx.textAlign === "left") x = Math.min(x, S - 40 - w);
+    if (o.halo) { ctx.save(); ctx.strokeStyle = INK.paper; ctx.lineWidth = 10; ctx.lineJoin = "round"; ctx.strokeText(s, x, y); ctx.restore(); }
+    ctx.fillText(s, x, y); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
   }
   function path(ctx, n, fx, fy, col, w, dash) {
     ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = ctx.lineCap = "round"; ctx.setLineDash(dash || []);
@@ -256,72 +264,117 @@
     for (let i = 0; i <= n; i++) { const x = fx(i / n), y = fy(i / n); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
     ctx.stroke(); ctx.setLineDash([]);
   }
+  function arrow(ctx, x1, y1, x2, y2, col = INK.navy) {
+    ctx.strokeStyle = ctx.fillStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    const a = Math.atan2(y2 - y1, x2 - x1); ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - 14 * Math.cos(a - 0.4), y2 - 14 * Math.sin(a - 0.4)); ctx.lineTo(x2 - 14 * Math.cos(a + 0.4), y2 - 14 * Math.sin(a + 0.4)); ctx.fill();
+  }
   const gauss = (t, c, w, a) => a * Math.exp(-(((t - c) / w) ** 2));
-  // One beat in mV; st raises the ST segment and the T wave with it.
   const beat = (t, st) => {
     let v = gauss(t, 0.1, 0.022, 0.16) + gauss(t, 0.215, 0.008, -0.12) + gauss(t, 0.24, 0.009, 1.5) + gauss(t, 0.262, 0.009, -0.35) + gauss(t, 0.46, 0.045, 0.42);
     if (t > 0.27 && t < 0.52) v += st * Math.min(1, (t - 0.27) / 0.012) * Math.min(1, (0.52 - t) / 0.06);
     return v;
   };
   const DRAW = {
+    // One beat, before and after a baseline filter that passes the impulse test.
     st(ctx) {
-      const X = t => M + (t / 1.6) * (S - 2 * M), Y = v => BOT - 90 - v * 230;
-      const fy = st => u => Y(beat((u * 1.6) % 0.8, st));
-      path(ctx, 1600, u => X(u * 1.6), fy(0.2), INK.grey, 3.5);
-      path(ctx, 1600, u => X(u * 1.6), fy(0.07), INK.red, 4.5);
+      const X = t => 90 + t / 0.8 * 560, Y = v => 560 - v * 260;
+      path(ctx, 800, u => X(u * 0.8), u => Y(beat(u * 0.8, 0.2)), INK.grey, 4, [12, 9]);
+      path(ctx, 800, u => X(u * 0.8), u => Y(beat(u * 0.8, 0.08)), INK.red, 5);
+      ctx.strokeStyle = INK.navy; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.moveTo(X(0.05), Y(0)); ctx.lineTo(X(0.78), Y(0)); ctx.stroke(); ctx.setLineDash([]);
+      const xb = X(0.36);
+      arrow(ctx, xb, Y(0), xb, Y(0.2) + 4); arrow(ctx, xb + 70, Y(0), xb + 70, Y(0.08) + 4, INK.red);
+      label(ctx, "ST +200 µV", X(0.52), Y(0.2) - 36, { color: INK.slate });
+      label(ctx, "left after the filter", X(0.52), Y(0) + 70, { color: INK.red });
+      label(ctx, "baseline", 90, Y(0) + 40, { size: 28, color: INK.slate });
+      label(ctx, "before", 560, 190, { color: INK.grey }); label(ctx, "after", 560, 235, { color: INK.red });
+      path(ctx, 1, u => 470 + u * 70, () => 178, INK.grey, 4, [12, 9]); path(ctx, 1, u => 470 + u * 70, () => 223, INK.red, 5);
     },
+    // An overload pulse drives the amplifier into its rail; the trace takes time to come back.
     overload(ctx) {
-      const X = u => M + u * (S - 2 * M), base = BOT - 40, top = TOP + 40, Y = v => base - v * (base - top);
-      const rise = u => u < 0.08 ? 0 : Math.min(1, (u - 0.08) / 0.02) * 0.7;
-      const ideal = u => u < 0.1 ? rise(u) : 0.7 * Math.exp(-(u - 0.1) / 0.05);
-      const real = u => u < 0.1 ? rise(u) : 0.7 * (1 + 0.6 * (1 - Math.exp(-(u - 0.1) / 0.025))) * Math.exp(-(u - 0.1) / 0.16);
-      path(ctx, 800, X, u => Y(ideal(u)), INK.grey, 3.5, [12, 9]);
-      path(ctx, 800, X, u => Y(real(u)), INK.red, 4.5);
+      const X = u => 70 + u * 660, base = 600, rail = 260, Y = v => Math.max(rail, base - v * 260);
+      const v = u => { let s = gauss((u * 3) % 0.75, 0.24, 0.008, 0.9) - 0; if (u > 0.22) s += 2.2 * Math.exp(-(u - 0.22) / 0.16) * Math.min(1, (u - 0.22) / 0.01); return s; };
+      ctx.strokeStyle = INK.navy; ctx.lineWidth = 2; ctx.setLineDash([12, 8]); ctx.beginPath(); ctx.moveTo(70, rail); ctx.lineTo(730, rail); ctx.stroke(); ctx.setLineDash([]);
+      label(ctx, "supply rail", 430, rail - 18, { color: INK.slate });
+      path(ctx, 1600, X, u => Y(v(u)), INK.red, 5);
+      arrow(ctx, X(0.22), 690, X(0.62), 690);
+      ctx.strokeStyle = INK.navy; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(0.22), 670); ctx.lineTo(X(0.22), 710); ctx.stroke();
+      label(ctx, "recovery time", X(0.42), 740, { align: "center" });
+      label(ctx, "overload", X(0.22), rail - 18, { align: "center", color: INK.red });
+      label(ctx, "ECG", 70, 170, { color: INK.slate });
     },
+    // Cross-section of a thigh lying on an antenna; the wave has to reach the muscle and come back.
     microwave(ctx) {
-      const x0 = M, y0 = TOP - 20, w = S - 2 * M, h = BOT - y0, cx = S / 2, ay = y0 + h * 0.3;
-      ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip();
-      const img = ctx.getImageData(x0, y0, w, h), d = img.data;
-      const red = [184, 50, 63], navy = [30, 39, 66], bg = [253, 246, 238];
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const px = x0 + x, py = y0 + y, r = Math.hypot(px - cx, py - ay), above = py < ay;
-        const wave = Math.cos(r / 34), fall = above ? 1 : Math.exp(-r / 230) * 0.75, a = Math.min(1, Math.abs(wave) * 1.25) * fall;
-        const c = wave > 0 ? red : navy, i = (y * w + x) * 4;
-        for (let k = 0; k < 3; k++) d[i + k] = bg[k] + (c[k] - bg[k]) * a;
-        d[i + 3] = 255;
-      }
-      ctx.putImageData(img, x0, y0);
+      const cx = 400, cy = 400;
+      ctx.fillStyle = "#f3e2c4"; ctx.strokeStyle = INK.navy; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 250, 190, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#e9b2ab"; ctx.beginPath(); ctx.ellipse(cx, cy + 8, 205, 150, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.save(); ctx.beginPath(); ctx.ellipse(cx, cy + 8, 205, 150, 0, 0, 7); ctx.clip();
+      ctx.strokeStyle = INK.red; ctx.lineWidth = 2; for (let x = 160; x < 640; x += 14) { ctx.beginPath(); ctx.moveTo(x, 600); ctx.lineTo(x + 120, 440); ctx.stroke(); }
       ctx.restore();
-      ctx.strokeStyle = INK.navy; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0, ay); ctx.lineTo(x0 + w, ay); ctx.stroke();
-    },
-    impulse(ctx) {
-      const X = u => M + u * (S - 2 * M), base = BOT - 150, Y = v => base - v * 95;
-      const tau = 1 / (2 * Math.PI * 0.05);
-      path(ctx, 2, X, u => Y(0), INK.grey, 2, [8, 8]);
-      path(ctx, 800, X, u => { const t = u * 2, s = t - 0.2; return Y(s < 0 || s >= 0.1 ? 0 : 3); }, INK.grey, 3.5);
-      path(ctx, 800, X, u => { const t = u * 2, s = t - 0.2; let y = 0; if (s >= 0 && s < 0.1) y = 3 * Math.exp(-s / tau); else if (s >= 0.1) y = 3 * (Math.exp(-s / tau) - Math.exp(-(s - 0.1) / tau)); return Y(y); }, INK.red, 4.5);
+      ctx.fillStyle = INK.paper; ctx.beginPath(); ctx.ellipse(cx - 10, cy - 10, 48, 40, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = INK.navy; ctx.fillRect(230, 640, 340, 16);
+      for (let i = 1; i <= 3; i++) { ctx.strokeStyle = `rgba(184,50,63,${0.9 - i * 0.2})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, 648, 40 + i * 40, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
+      label(ctx, "antenna under the patient", cx, 712, { align: "center" });
+      label(ctx, "bone", cx - 10, cy - 2, { align: "center", base: "middle", size: 28 });
+      label(ctx, "muscle", cx + 120, cy - 60, { halo: true });
+      label(ctx, "compressed", cx + 40, cy + 112, { halo: true, color: INK.red, size: 30 });
+      label(ctx, "fat and skin", cx + 150, 196, { halo: true, size: 30 });
     },
   };
-  // Kill tests: one bar per idea against its pass line. A single test shows its own bar in ink.
-  function bars(ctx, only) {
-    const n = KILLS.length, gap = 14, bw = (S - 2 * M - gap * (n - 1)) / n, H = BOT - TOP;
+  // Collection: how much of its own pass line each idea reached.
+  function collection(ctx) {
+    const x0 = 290, x1 = 690, top = 190, rowH = 52;
+    label(ctx, "Share of its pass line reached", 60, 140, { size: 32, color: INK.slate });
     KILLS.forEach((k, i) => {
-      const lo = k.lo ?? 0, f = v => Math.min(1, Math.max(0, (v - lo) / (k.max - lo))), x = M + i * (bw + gap);
-      const on = !only || only === k.id;
-      ctx.fillStyle = on ? INK.navy : INK.pale; ctx.fillRect(x, BOT - f(k.got) * H, bw, f(k.got) * H);
-      ctx.fillStyle = on ? INK.red : "#e7b7b5"; ctx.fillRect(x - 6, BOT - f(k.need) * H - 2.5, bw + 12, 5);
+      const y = top + i * rowH, f = Math.max(0, Math.min(1.15, (k.got) / k.need)), x = x0 + (x1 - x0) * f / 1.15;
+      label(ctx, k.short, 60, y + 30, { size: 30 });
+      ctx.fillStyle = INK.navy; ctx.fillRect(x0, y + 8, x - x0, 30);
     });
+    const xp = x0 + (x1 - x0) / 1.15;
+    ctx.strokeStyle = INK.red; ctx.lineWidth = 3.5; ctx.setLineDash([10, 7]);
+    ctx.beginPath(); ctx.moveTo(xp, top - 10); ctx.lineTo(xp, top + 10 * rowH + 4); ctx.stroke(); ctx.setLineDash([]);
+    label(ctx, "pass line", xp, top + 10 * rowH + 44, { align: "center", color: INK.red, size: 30 });
+    label(ctx, "0", x0, top + 10 * rowH + 44, { align: "center", size: 28, color: INK.slate });
+  }
+  // One kill test: its own metric on an axis, the pass line and the measured value.
+  function single(ctx, k) {
+    const lo = k.lo ?? 0, x0 = 80, x1 = 720, ay = 470, X = v => x0 + (x1 - x0) * Math.min(1, Math.max(0, (v - lo) / (k.max - lo)));
+    const f = v => v.toFixed(k.fmt ?? (v < 1 ? 3 : 1)) + k.unit;
+    label(ctx, k.metric, 70, 150, { size: 32, color: INK.slate });
+    ctx.fillStyle = "rgba(184,50,63,0.10)"; ctx.fillRect(x0, ay - 170, X(k.need) - x0, 170);
+    ctx.fillStyle = "rgba(46,122,87,0.14)"; ctx.fillRect(X(k.need), ay - 170, x1 - X(k.need), 170);
+    ctx.fillStyle = INK.navy; ctx.fillRect(x0, ay - 110, Math.max(4, X(k.got) - x0), 60);
+    ctx.strokeStyle = INK.navy; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0, ay); ctx.lineTo(x1, ay); ctx.stroke();
+    const span = k.max - lo, step = span <= 1.2 ? 0.2 : span <= 12 ? 2 : span <= 20 ? 4 : 20;
+    for (let v = lo; v <= k.max + 1e-9; v += step) {
+      ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(X(v), ay); ctx.lineTo(X(v), ay + 14); ctx.stroke();
+      label(ctx, +v.toFixed(2) + "", X(v), ay + 48, { align: "center", size: 28, color: INK.slate });
+    }
+    ctx.strokeStyle = INK.red; ctx.lineWidth = 4; ctx.setLineDash([10, 7]);
+    ctx.beginPath(); ctx.moveTo(X(k.need), ay - 200); ctx.lineTo(X(k.need), ay + 4); ctx.stroke(); ctx.setLineDash([]);
+    const px = X(k.need), right = px > 520;
+    label(ctx, "pass line " + f(k.need), right ? px - 12 : px + 12, ay - 214, { align: right ? "right" : "left", color: INK.red, size: 30 });
+    label(ctx, "fail", x0 + 14, ay - 140, { size: 28, color: INK.red });
+    if (x1 - px > 70) label(ctx, "pass", x1 - 14, ay - 140, { size: 28, color: INK.pass, align: "right" });
+    label(ctx, "measured", 70, 640, { size: 32, color: INK.slate });
+    label(ctx, f(k.got), 70, 720, { size: 80, serif: true });
   }
   function art(key) {
     if (artCache[key]) return artCache[key];
     const r = REPORTS[key], cv = document.createElement("canvas"); cv.width = cv.height = S;
     const ctx = cv.getContext("2d");
     paper(ctx);
-    if (r.kill) bars(ctx, key); else if (r.members) bars(ctx); else (DRAW[key] || DRAW.impulse)(ctx);
+    if (r.kill) single(ctx, r.kill); else if (r.members) collection(ctx); else if (DRAW[key]) DRAW[key](ctx);
     return (artCache[key] = cv.toDataURL("image/png"));
   }
-
-
+  // Figures drawn before the label fonts arrived would keep a fallback face: redraw them once they load.
+  const FONTS = ["500 34px 'Barlow Semi Condensed'", "500 80px 'STIX Two Text'"];
+  if (!FONTS.every(f => document.fonts.check(f))) Promise.all(FONTS.map(f => document.fonts.load(f))).then(() => {
+    for (const k in artCache) delete artCache[k];
+    document.querySelectorAll("img[data-art]").forEach(img => { img.src = art(img.dataset.art); });
+  });
   function storyHTML(k) {
     return `<dl class="story"><dt>The idea</dt><dd>${k.hyp}</dd><dt>How it was tested</dt><dd>${k.how}</dd>
       <dt>What came out</dt><dd>${k.found}</dd><dt>Why it was abandoned</dt><dd>${k.why}</dd></dl>`;
@@ -361,7 +414,7 @@
       cat.querySelector("button").addEventListener("click", () => window.openReport(r.parent, "replace"));
     } else cat.textContent = r.no + " · " + r.topic;
     $("report-title").textContent = r.title;
-    $("rep-fig").src = art(key);
+    $("rep-fig").src = art(key); $("rep-fig").dataset.art = key;
     $("rep-sum").textContent = r.sum || "";
     const code = $("rep-code"); code.hidden = !r.code; if (r.code) code.href = r.code;
     $("rep-dut").textContent = r.dut;
@@ -417,7 +470,7 @@
     ORDER.forEach((key, i) => {
       const r = REPORTS[key], b = document.createElement("button");
       b.type = "button"; b.className = r.members ? "card collection" : "card";
-      b.innerHTML = `<span class="card-art"><img src="${art(key)}" alt="" loading="lazy">${stampHTML(r.stamp)}</span>
+      b.innerHTML = `<span class="card-art"><img src="${art(key)}" data-art="${key}" alt="" loading="lazy">${stampHTML(r.stamp)}</span>
         <span class="card-label"><small>${r.members ? `Collection of ${r.members.length}` : r.topic} · ${String(i + 1).padStart(2, "0")}/${String(ORDER.length).padStart(2, "0")}</small><b>${r.title}</b></span>`;
       b.addEventListener("click", () => window.openReport(key));
       track.appendChild(b);
