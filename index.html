@@ -3,78 +3,177 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Javier Guerrero Solís · Biomedical engineering research</title>
-  <meta name="description" content="Independent research in biomedical engineering: ECG standards, front-end design and open clinical data.">
+  <title>Javier Guerrero Solís · biomedical engineering, tested</title>
+  <meta name="description" content="Independent research in biomedical engineering: what ECG standards guarantee, front-end design, and device ideas tested against a kill criterion.">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script defer src="bench.js"></script>
 </head>
 <body>
-  <header class="wrap">
-    <h1>Javier Guerrero Solís</h1>
-    <p class="lede">Biomedical engineer and independent researcher in Málaga, Spain. I check what medical-device
-      standards and design rules actually guarantee, using proofs, circuit simulation and open clinical data.</p>
+  <a class="skip" href="#projects">Skip to projects</a>
+
+  <header class="top">
+    <a class="brand" href="#">
+      <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M1 15h9l2-3 3 3 2.5 1 2.5-15 3 21 2.5-7h14" /></svg>
+      <span>J. Guerrero Solís</span>
+    </a>
     <nav>
-      <a href="https://github.com/jguerrerosolis">GitHub</a>
-      <a href="https://orcid.org/0009-0003-9755-0120">ORCID</a>
-      <a href="mailto:j.guerrerosolis.research@gmail.com">Email</a>
+      <a href="#bench">Bench</a>
+      <a href="#projects">Projects</a>
+      <a href="#kill-tests">Kill tests</a>
+      <a href="#about">About</a>
     </nav>
+    <div class="icons">
+      <a href="https://github.com/jguerrerosolis" aria-label="GitHub"><img src="assets/social/github.svg" alt=""></a>
+      <a href="https://orcid.org/0009-0003-9755-0120" aria-label="ORCID"><img src="assets/social/orcid.svg" alt=""></a>
+      <a href="mailto:j.guerrerosolis.research@gmail.com" aria-label="Email"><img src="assets/social/mail.svg" alt=""></a>
+    </div>
   </header>
 
-  <main class="wrap">
-    <section id="featured">
-      <h2>Featured</h2>
-      <article class="card featured">
-        <img src="assets/st-impulse-map.png"
-             alt="Measured ST level of a +200 microvolt elevation after a beat-gated median filter, by heart rate and ST-T duration. The elevation is erased at heart rates up to 40 to 90 beats per minute, depending on the ST-T duration.">
-        <div class="body">
-          <h3><a href="https://github.com/jguerrerosolis/iec-60601-2-25-st-fidelity">iec-60601-2-25-st-fidelity</a></h3>
-          <p>IEC 60601-2-25 says that an electrocardiograph passing its impulse test reproduces the ST segment
-            adequately. That holds for linear filters with a monotone kernel, and the project gives the exact bound:
-            about 0.1 mV times the net QRS area over the area of the test pulse. A filter that acts only on detected
-            beats passes the same test whatever it does to the ECG. On PTB-XL records with a known ST level, a
-            beat-gated median filter hid 47.7&nbsp;% of +200&nbsp;µV elevations.</p>
-          <p class="meta">Proofs · synthetic tests · 600 PTB-XL records · one script reproduces everything</p>
-          <p class="links">
-            <a href="https://doi.org/10.5281/zenodo.24720864">Code on Zenodo (doi:10.5281/zenodo.24720864)</a>
-            <span class="tag">Under review</span>
-          </p>
+  <main>
+    <section class="hero">
+      <div class="hero-text">
+        <p class="kicker">Biomedical engineering · standards · signals</p>
+        <h1>I test what medical devices promise.</h1>
+        <p class="lede">Electrocardiograph standards, front-end circuits and device ideas, checked with proofs,
+          simulation and open clinical data. Every project starts with a criterion that could kill it, written before
+          the analysis.</p>
+        <div class="buttons">
+          <a class="btn primary" href="#bench">Try the bench</a>
+          <a class="btn" href="#projects">Project files</a>
         </div>
-      </article>
+      </div>
+
+      <figure class="monitor" aria-label="Simulated ECG monitor">
+        <div class="monitor-head">
+          <span class="dot"></span> LEAD V3 · 25 mm/s
+          <span class="hr"><b id="mon-hr">52</b> bpm</span>
+        </div>
+        <canvas id="monitor" width="720" height="300"></canvas>
+        <div class="monitor-foot">
+          <label class="switch"><input type="checkbox" id="mon-filter"> <span>beat-gated baseline filter</span></label>
+          <span class="readout">ST <b id="mon-st">+0.20</b> mV</span>
+        </div>
+        <figcaption>Simulated ECG with a true ST elevation of +0.20 mV. Switch the filter on and watch it go.</figcaption>
+      </figure>
     </section>
 
-    <section id="other">
-      <h2>Other work</h2>
-      <ul class="list">
-        <li>
-          <h3><a href="https://github.com/jguerrerosolis/biomedical-kill-tests">biomedical-kill-tests</a></h3>
-          <p>Ten device ideas run against a kill criterion written before the analysis, each with its script, its
-            numbers and the reason it failed: a catheter borrowed from well logging, a bandage read by its wave speed,
-            an incubator used as a scale, among others.</p>
-        </li>
-        <li>
-          <h3>ecg-overload-recovery <span class="tag soon">Coming soon</span></h3>
-          <p>Recovery time of a 3.3 V ECG front-end after an overload pulse, with closed-form bounds checked against
-            LTspice, an adversarial search and MIT-BIH. The usual τ·ln(V/V<sub>tol</sub>) rule does not bound it in
-            either direction.</p>
-        </li>
-        <li>
-          <h3>microwave-muscle-compression <span class="tag soon">Coming soon</span></h3>
-          <p>Whether a microwave antenna under a lying patient can sense compression of deep muscle, studied with
-            finite elements, openEMS and Cramér-Rao bounds.</p>
-        </li>
-      </ul>
+    <section class="shelf" aria-label="Prints">
+      <a class="print" href="#st"><img src="assets/prints/st-fidelity.png" alt=""><span class="k">Standards</span><span>ST fidelity</span></a>
+      <a class="print" href="#kill-tests"><img src="assets/prints/kill-tests.png" alt=""><span class="k">Method</span><span>Kill tests</span></a>
+      <a class="print" href="#overload"><img src="assets/prints/ecg-overload.png" alt=""><span class="k">Circuits</span><span>Overload recovery</span></a>
+      <a class="print" href="#microwave"><img src="assets/prints/microwave.png" alt=""><span class="k">Sensing</span><span>Microwave compression</span></a>
+      <a class="print" href="#bandage"><img src="assets/prints/bandage.png" alt=""><span class="k">Kill test</span><span>Bandage wave</span></a>
+      <a class="print" href="#catheter"><img src="assets/prints/catheter.png" alt=""><span class="k">Kill test</span><span>Catheter rings</span></a>
     </section>
 
-    <section id="method">
-      <h2>How I work</h2>
-      <p>Each idea starts from a physical limitation with numbers attached. Before touching data I write down what
-        result would kill it, then run the cheapest test that could. Ideas that survive get proofs, simulations and
-        open data; the ones that do not are written up with the same care, together with the numbers that killed
-        them.</p>
+    <section id="bench" class="section">
+      <header class="section-head">
+        <p class="kicker">The bench</p>
+        <h2>Three experiments you can run here</h2>
+        <p>Each one is a small version of a real result, computed live in your browser.</p>
+      </header>
+
+      <div class="bench">
+        <article class="exp" id="impulse">
+          <p class="kicker">IEC 60601-2-25 · impulse test</p>
+          <h3>Pass the impulse test</h3>
+          <p>A 3 mV pulse lasting 100 ms goes through a first-order high-pass filter. To pass, the trace must not move
+            more than 0.1 mV after the pulse, and its slope must stay under 0.30 mV/s.</p>
+          <canvas id="imp-canvas" width="560" height="220"></canvas>
+          <label class="slider">Cut-off <b id="imp-fc">0.05</b> Hz
+            <input type="range" id="imp-slider" min="0" max="1000" value="383"></label>
+          <p class="verdict" id="imp-verdict"></p>
+        </article>
+
+        <article class="exp" id="st">
+          <p class="kicker">Paper under review</p>
+          <h3>Hide an ST elevation</h3>
+          <p>A beat-gated median filter passes the same impulse test, because it does nothing when it finds no beats.
+            On an ECG it can erase a +200 µV elevation. Move the heart rate.</p>
+          <canvas id="st-canvas" width="560" height="220"></canvas>
+          <div class="controls">
+            <label class="slider">Heart rate <b id="st-hr">50</b> bpm
+              <input type="range" id="st-slider" min="40" max="140" value="50"></label>
+            <div class="seg" role="radiogroup" aria-label="Baseline method">
+              <button data-m="none">None</button>
+              <button data-m="hp">High-pass 0.05 Hz</button>
+              <button data-m="med" class="on">Gated median</button>
+            </div>
+          </div>
+          <p class="verdict" id="st-verdict"></p>
+          <a class="more" href="https://github.com/jguerrerosolis/iec-60601-2-25-st-fidelity">Code, proofs and PTB-XL results ↗</a>
+        </article>
+
+        <article class="exp wide" id="kill-tests">
+          <p class="kicker">biomedical-kill-tests</p>
+          <h3>The gate</h3>
+          <p>Ten ideas, each with a pass line written before the first calculation. Pick one.</p>
+          <div class="gate">
+            <ul id="gate-list" class="gate-list"></ul>
+            <div class="gate-detail" id="gate-detail" aria-live="polite"></div>
+          </div>
+          <a class="more" href="https://github.com/jguerrerosolis/biomedical-kill-tests">All ten, with code ↗</a>
+        </article>
+      </div>
+    </section>
+
+    <section id="projects" class="section">
+      <header class="section-head">
+        <p class="kicker">Project files</p>
+        <h2>Finished, in progress and dead</h2>
+      </header>
+      <div class="filters">
+        <input type="search" id="proj-search" placeholder="Search projects" aria-label="Search projects">
+        <div class="tabs" id="proj-tabs">
+          <button class="on" data-c="all">All</button>
+          <button data-c="standards">Standards</button>
+          <button data-c="circuits">Circuits</button>
+          <button data-c="sensing">Sensing</button>
+          <button data-c="kill">Kill tests</button>
+        </div>
+      </div>
+      <ul class="files" id="proj-list"></ul>
+      <p class="empty" id="proj-empty" hidden>No matching projects. <button id="proj-clear">Clear filters</button></p>
+    </section>
+
+    <section id="about" class="section notebook">
+      <header class="section-head">
+        <p class="kicker">Notebook</p>
+        <h2>About</h2>
+      </header>
+      <div class="about">
+        <p>I studied biomedical engineering and work on my own, with my own computer and no budget, so the cheapest
+          test that could kill an idea always comes first. My strongest ground is electrocardiography, from front-end
+          circuits to the conformance clauses of IEC 60601-2-25, and I also look outside electronics for measurements
+          that are done badly.</p>
+        <ol class="steps">
+          <li><b>A limitation with numbers.</b> What is measured badly today, by how much, and who is harmed.</li>
+          <li><b>A criterion that kills.</b> Written before any calculation, with the threshold for continuing.</li>
+          <li><b>The cheapest test first.</b> A model, an identifiability check or a bound, usually in a day.</li>
+          <li><b>Written up either way.</b> Survivors get proofs and data; failures get their numbers published.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="elsewhere" class="section letters">
+      <h2>Letters &amp; links</h2>
+      <div class="links">
+        <a href="mailto:j.guerrerosolis.research@gmail.com"><img src="assets/social/mail.svg" alt=""> j.guerrerosolis.research@gmail.com</a>
+        <a href="https://github.com/jguerrerosolis"><img src="assets/social/github.svg" alt=""> github.com/jguerrerosolis</a>
+        <a href="https://orcid.org/0009-0003-9755-0120"><img src="assets/social/orcid.svg" alt=""> ORCID 0009-0003-9755-0120</a>
+      </div>
+      <details>
+        <summary>Citation and reuse</summary>
+        <p>Code is MIT-licensed unless a repository says otherwise. If you use a result or a figure, cite the paper or
+          the Zenodo record and link to this site.</p>
+      </details>
     </section>
   </main>
 
-  <footer class="wrap">
-    <p>© 2026 Javier Guerrero Solís</p>
-  </footer>
+  <footer class="foot">© 2026 Javier Guerrero Solís · Málaga</footer>
 </body>
 </html>
