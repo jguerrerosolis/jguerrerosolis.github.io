@@ -1,5 +1,5 @@
 // The lab: a bench built from code with three.js. No model files.
-// Every object on the bench is a project; click one to open its paper.
+// Every instrument on the bench carries a calibration tag; click one to open its test report.
 // The scene renders only when something changes (the monitor trace, the camera, a hover).
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -7,27 +7,26 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 const root = document.documentElement;
 const wrap = document.getElementById("lab");
 const stage = document.getElementById("lab-stage");
-const tip = document.getElementById("lab-tip");
 const reader = document.getElementById("reader");
-const readerBody = document.getElementById("reader-body");
-const DATA = window.LAB_DATA || { KILLS: [], PROJECTS: [] };
+const tagBox = document.getElementById("lab-tags");
+const DATA = window.LAB_DATA || { KILLS: [], REPORTS: {} };
 
 // Canvas labels need the web fonts loaded first (wait at most 2 s).
 if (document.fonts) {
   await Promise.race([
-    Promise.all(['500 20px "IBM Plex Mono"', '600 20px "IBM Plex Mono"', '600 30px "Bricolage Grotesque"'].map(f => document.fonts.load(f))),
+    Promise.all(['500 20px "Barlow Semi Condensed"', '600 20px "Barlow Semi Condensed"'].map(f => document.fonts.load(f))),
     new Promise(r => setTimeout(r, 2000)),
   ]).catch(() => {});
 }
 
+// Enamel room, epoxy bench, grey instrument casings. Red only where something fell short.
 const C = {
-  paper: 0xfbf6ee, paper2: 0xf1e8da, ink: 0x1d2742, ink2: 0x2b3657, accent: 0xb23a48,
-  amber: 0xd9a441, cream: 0xe9e1d3, steel: 0x9aa3b2, kraft: 0xcfb48a, tissue: 0xe3a59b, screen: 0x0f1626,
+  paper: 0xf5f7f1, paper2: 0x3a4842, ink: 0x14213a, ink2: 0x2a2f2c, accent: 0xb8322b,
+  amber: 0xb08a2a, cream: 0xc9cec6, steel: 0x9aa3a0, kraft: 0xa89a7c, tissue: 0xd99b8f, epoxy: 0x1e2320,
 };
 
 // ---------- view switch (lab / plain) ----------
 // The switch itself lives in bench.js so it works even if this module fails to load.
-const setView = v => window.setView(v);
 addEventListener("viewchange", e => { if (e.detail === "lab") { resize(); invalidate(); } });
 
 // ---------- renderer ----------
@@ -47,15 +46,15 @@ renderer.toneMappingExposure = 1.05;
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xf3ebdf);
+scene.background = new THREE.Color(0x2f3b35);
 const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 40);
 const LOOK = new THREE.Vector3(0.1, 0.55, -0.3);
 const BASE = new THREE.Vector3(0.1, 1.5, 3.4);
 const camHome = BASE.clone();
 
 // ---------- lights ----------
-scene.add(new THREE.HemisphereLight(0xfff6ea, 0x6b5d55, 1.1));
-const sun = new THREE.DirectionalLight(0xfff1de, 1.9);
+scene.add(new THREE.HemisphereLight(0xf2f6f0, 0x2a302c, 1.25));
+const sun = new THREE.DirectionalLight(0xfffaf0, 2.1);
 sun.position.set(-2.5, 4.2, 3);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -92,12 +91,12 @@ function plane(w, h, tex, o = {}) {
   m.receiveShadow = true;
   return m;
 }
-function label(text, w, h, { bg = "#fbf6ee", fg = "#1d2742", size = 0.58, font = "500" } = {}) {
+function label(text, w, h, { bg = "#e9c646", fg = "#1a1a12", size = 0.62, font = "500" } = {}) {
   const px = 512, py = Math.round(512 * h / w);
   const t = canvasTex(px, py, (ctx) => {
     ctx.fillStyle = bg; ctx.fillRect(0, 0, px, py);
     ctx.fillStyle = fg;
-    ctx.font = `${font} ${Math.round(py * size)}px "IBM Plex Mono", monospace`;
+    ctx.font = `${font} ${Math.round(py * size)}px "Barlow Semi Condensed", sans-serif`;
     ctx.textBaseline = "middle"; ctx.textAlign = "center";
     ctx.fillText(text, px / 2, py / 2 + 2);
   });
@@ -105,23 +104,13 @@ function label(text, w, h, { bg = "#fbf6ee", fg = "#1d2742", size = 0.58, font =
 }
 
 // ---------- room ----------
-const wallTex = canvasTex(512, 512, (ctx, w) => {
-  ctx.fillStyle = "#f6eee3"; ctx.fillRect(0, 0, w, w);
-  for (let i = 0; i <= 50; i++) {
-    const p = i * w / 50;
-    ctx.strokeStyle = i % 10 ? "rgba(214,150,140,0.22)" : "rgba(196,110,100,0.30)";
-    ctx.lineWidth = i % 10 ? 1 : 2;
-    ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, w); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(w, p); ctx.stroke();
-  }
-});
-wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping;
-wallTex.repeat.set(6, 3);
-const wall = plane(14, 7, wallTex, { roughness: 0.95 });
-wall.position.set(0, 1.6, -1.05);
+const wall = mesh(new THREE.PlaneGeometry(14, 7), mat(0x34423b, { roughness: 0.9 }), 0, 1.6, -1.05);
+wall.castShadow = false;
 scene.add(wall);
+// a tiled splashback strip behind the bench
+scene.add(mesh(new THREE.BoxGeometry(4.7, 0.5, 0.01), mat(0x3e4c45, { roughness: 0.5 }), 0, 0.25, -1.04));
 
-const top = rbox(4.7, 0.07, 1.75, 0.02, mat(C.ink, { roughness: 0.45 }));
+const top = rbox(4.7, 0.07, 1.75, 0.02, mat(C.epoxy, { roughness: 0.55 }));
 top.position.set(0, -0.035, -0.2);
 scene.add(top);
 const cabinet = mesh(new THREE.BoxGeometry(4.5, 0.95, 1.55), mat(C.paper2, { roughness: 0.8 }), 0, -0.55, -0.25);
@@ -130,7 +119,7 @@ for (const x of [-1.5, 0, 1.5]) {
   scene.add(mesh(new THREE.BoxGeometry(1.42, 0.003, 0.003), mat(C.ink2), x, -0.25, 0.505));
   scene.add(mesh(new THREE.BoxGeometry(0.22, 0.025, 0.02), mat(C.steel, { metalness: 0.6, roughness: 0.35 }), x, -0.33, 0.52));
 }
-const floor = mesh(new THREE.PlaneGeometry(14, 8), mat(0xd9cfc0, { roughness: 1 }), 0, -1.03, 0);
+const floor = mesh(new THREE.PlaneGeometry(14, 8), mat(0x232a26, { roughness: 1 }), 0, -1.03, 0);
 floor.rotation.x = -Math.PI / 2;
 scene.add(floor);
 
@@ -158,7 +147,7 @@ const monTex = canvasTex(640, 380, () => {});
   stand.position.y = 0.06;
   const foot = rbox(0.4, 0.03, 0.26, 0.012, mat(C.ink2));
   foot.position.y = 0.015;
-  const tag = label("ST · LEAD V3", 0.3, 0.035, { bg: "#e9e1d3" });
+  const tag = label("ST · LEAD V3", 0.3, 0.035, {});
   tag.position.set(-0.26, 0.715, 0.152);
   const led = mesh(new THREE.SphereGeometry(0.009, 12, 8), mat(C.accent, { emissive: C.accent, emissiveIntensity: 1.5 }), 0.4, 0.71, 0.152);
   g.add(body, bezel, scr, stand, foot, tag, led);
@@ -172,17 +161,17 @@ const monTex = canvasTex(640, 380, () => {});
   g.add(at(rbox(0.5, 0.2, 0.36, 0.025, mat(C.cream)), 0, 0.1, 0));
   const lcdTex = canvasTex(256, 96, (ctx, w, h) => {
     ctx.fillStyle = "#1b2a24"; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#9ff0b8"; ctx.font = '500 44px "IBM Plex Mono", monospace';
+    ctx.fillStyle = "#9ff0b8"; ctx.font = '500 44px "Barlow Semi Condensed", sans-serif';
     ctx.textBaseline = "middle"; ctx.fillText("0.050 Hz", 18, h / 2 + 2);
   });
   const lcd = plane(0.2, 0.075, lcdTex, { emissive: 0xffffff, emissiveMap: lcdTex, emissiveIntensity: 0.7 });
   lcd.position.set(-0.11, 0.12, 0.181);
   const knob = cyl(0.045, 0.05, 0.035, mat(C.ink));
   knob.rotation.x = Math.PI / 2; knob.position.set(0.12, 0.11, 0.195);
-  const ring = mesh(new THREE.TorusGeometry(0.05, 0.005, 8, 40), mat(C.accent), 0.12, 0.11, 0.182);
+  const ring = mesh(new THREE.TorusGeometry(0.05, 0.005, 8, 40), mat(C.ink), 0.12, 0.11, 0.182);
   const bnc = cyl(0.012, 0.012, 0.03, mat(C.steel, { metalness: 0.8, roughness: 0.3 }), 16);
   bnc.rotation.x = Math.PI / 2; bnc.position.set(-0.19, 0.045, 0.19);
-  const tag = label("IMPULSE 3 mV · 100 ms", 0.28, 0.03, { bg: "#e9e1d3" });
+  const tag = label("IMPULSE 3 mV · 100 ms", 0.28, 0.03, {});
   tag.position.set(-0.08, 0.042, 0.181);
   g.add(lcd, knob, ring, bnc, tag);
   g.position.set(0.88, 0, -0.5);
@@ -196,7 +185,7 @@ const monTex = canvasTex(640, 380, () => {});
 // Oscilloscope -> overload recovery
 {
   const g = new THREE.Group();
-  g.add(at(rbox(0.62, 0.4, 0.42, 0.03, mat(0xd9d3c6)), 0, 0.2, 0));
+  g.add(at(rbox(0.62, 0.4, 0.42, 0.03, mat(0xb9beb6)), 0, 0.2, 0));
   const scopeTex = canvasTex(320, 240, (ctx, w, h) => {
     ctx.fillStyle = "#0e1a17"; ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = "rgba(160,220,190,0.18)"; ctx.lineWidth = 1;
@@ -212,11 +201,11 @@ const monTex = canvasTex(640, 380, () => {});
   const scr = plane(0.3, 0.225, scopeTex, { emissive: 0xffffff, emissiveMap: scopeTex, emissiveIntensity: 0.8 });
   scr.position.set(-0.1, 0.23, 0.211);
   for (let i = 0; i < 4; i++) {
-    const k = cyl(0.022, 0.024, 0.025, mat(i === 0 ? C.accent : C.ink));
+    const k = cyl(0.022, 0.024, 0.025, mat(C.ink));
     k.rotation.x = Math.PI / 2; k.position.set(0.16 + (i % 2) * 0.08, 0.3 - Math.floor(i / 2) * 0.1, 0.22);
     g.add(k);
   }
-  const tag = label("RECOVERY · 3.3 V", 0.24, 0.03, { bg: "#d9d3c6" });
+  const tag = label("RECOVERY · 3.3 V", 0.24, 0.03, {});
   tag.position.set(-0.1, 0.075, 0.211);
   g.add(scr, tag);
   g.position.set(-1.5, 0, -0.55);
@@ -234,24 +223,24 @@ const monTex = canvasTex(640, 380, () => {});
     s.position.set((i - 2) * 0.01, 0.34, -0.06 + i * 0.035);
     g.add(s);
   }
-  const tag = label("PROJECT FILES", 0.3, 0.06, { bg: "#fbf6ee", size: 0.5, font: "600" });
+  const tag = label("TEST REGISTER", 0.3, 0.06, { size: 0.5, font: "600" });
   tag.position.set(0, 0.16, 0.171);
   g.add(tag);
   g.position.set(1.75, 0, -0.55);
   g.rotation.y = -0.25;
-  hotspot(g, "files", "File box · all project files");
+  hotspot(g, "register", "File box · the test register");
 }
 
 // Test tube rack -> the kill tests, one tube per idea
 {
   const g = new THREE.Group();
   const n = Math.max(DATA.KILLS.length, 10), dx = 0.085, w = n * dx + 0.06;
-  const wood = mat(0xe4d6c0, { roughness: 0.85 });
+  const wood = mat(0xc9cec6, { roughness: 0.5 });
   g.add(at(rbox(w, 0.025, 0.15, 0.008, wood), 0, 0.0125, 0));
   g.add(at(rbox(w, 0.02, 0.15, 0.008, wood), 0, 0.15, 0));
   for (const s of [-1, 1]) g.add(at(rbox(0.02, 0.15, 0.15, 0.006, wood), s * (w / 2 - 0.01), 0.08, 0));
   g.position.set(0.1, 0, 0.14);
-  hotspot(g, "gate", "Tube rack · ten kill tests");
+  hotspot(g, "kill-tests", "Tube rack · ten kill tests");
   for (let i = 0; i < n; i++) {
     const k = DATA.KILLS[i] || {};
     const t = new THREE.Group();
@@ -267,24 +256,24 @@ const monTex = canvasTex(640, 380, () => {});
     cap.position.y = 0.3;
     t.add(glass, liquid, line, cap);
     t.position.set(0.1 + (i - (n - 1) / 2) * dx, 0, 0.14);
-    hotspot(t, "gate", (k.name || "Kill test") + " · " + (k.inconclusive ? "inconclusive" : "dead"), { idx: i });
+    if (k.id) hotspot(t, k.id, k.name, { tube: true });
   }
 }
 
 // Bandage roll with a strip unrolled -> bandage kill test
 {
   const g = new THREE.Group();
-  const fabric = mat(0xead8bd, { roughness: 1 });
+  const fabric = mat(0xe8e2d2, { roughness: 1 });
   const roll = cyl(0.075, 0.075, 0.1, fabric, 40);
   roll.rotation.z = Math.PI / 2; roll.position.y = 0.075;
   const core = cyl(0.025, 0.025, 0.102, mat(0xcbb796), 24);
   core.rotation.z = Math.PI / 2; core.position.y = 0.075;
   const strip = mesh(new THREE.BoxGeometry(0.1, 0.003, 0.32), fabric, 0, 0.0015, 0.16);
-  const stripe = mesh(new THREE.BoxGeometry(0.1, 0.004, 0.012), mat(C.accent), 0, 0.002, 0.26);
+  const stripe = mesh(new THREE.BoxGeometry(0.1, 0.004, 0.012), mat(C.ink), 0, 0.002, 0.26);
   g.add(roll, core, strip, stripe);
   g.position.set(1.08, 0, 0.05);
   g.rotation.y = -0.5;
-  hotspot(g, "gate", "Bandage roll · flexural wave", { idx: DATA.KILLS.findIndex(k => k.id === "bandage") });
+  hotspot(g, "bandage", "Bandage roll · flexural wave");
 }
 
 // Catheter coil with ring electrodes -> catheter kill test
@@ -305,7 +294,7 @@ const monTex = canvasTex(640, 380, () => {});
     g.add(ring);
   }
   g.position.set(-0.78, 0, 0.05);
-  hotspot(g, "gate", "Catheter · laterolog rings", { idx: DATA.KILLS.findIndex(k => k.id === "catheter") });
+  hotspot(g, "catheter", "Catheter · laterolog rings");
 }
 
 // Horn antenna over a tissue phantom -> microwave sensing
@@ -330,19 +319,19 @@ const monTex = canvasTex(640, 380, () => {});
 // Notebook -> about
 {
   const g = new THREE.Group();
-  const cover = rbox(0.52, 0.016, 0.36, 0.006, mat(C.accent, { roughness: 0.7 }));
+  const cover = rbox(0.52, 0.016, 0.36, 0.006, mat(C.ink, { roughness: 0.7 }));
   cover.position.y = 0.008;
   const pageTex = canvasTex(512, 360, (ctx, w, h) => {
-    ctx.fillStyle = "#fffaf1"; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#f5f7f1"; ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = "rgba(120,140,190,0.35)"; ctx.lineWidth = 1.5;
     for (let y = 70; y < h; y += 26) { ctx.beginPath(); ctx.moveTo(14, y); ctx.lineTo(w - 14, y); ctx.stroke(); }
-    ctx.strokeStyle = "rgba(178,58,72,0.25)"; ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h); ctx.stroke();
-    ctx.fillStyle = "#1d2742"; ctx.font = '600 30px "Bricolage Grotesque", sans-serif';
+    ctx.strokeStyle = "rgba(20,33,58,0.2)"; ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h); ctx.stroke();
+    ctx.fillStyle = "#14213a"; ctx.font = '600 32px "Barlow Semi Condensed", sans-serif';
     ctx.fillText("Notebook", 26, 48);
-    ctx.font = '400 19px "IBM Plex Mono", monospace';
+    ctx.font = '500 21px "Barlow Semi Condensed", sans-serif';
     ["1. a limitation, in numbers", "2. a criterion that kills", "3. cheapest test first", "4. write it up either way"]
       .forEach((s, i) => ctx.fillText(s, 26, 92 + i * 26));
-    ctx.strokeStyle = "#b23a48"; ctx.lineWidth = 2.5; ctx.beginPath();
+    ctx.strokeStyle = "#14213a"; ctx.lineWidth = 2.5; ctx.beginPath();
     for (let x = 0; x < 200; x++) {
       const u = (x % 100) / 100, y = Math.exp(-(((u - 0.5) / 0.03) ** 2)) * 40 - Math.exp(-(((u - 0.55) / 0.02) ** 2)) * 10;
       ctx.lineTo(w / 2 + 30 + x, 200 - y);
@@ -356,49 +345,24 @@ const monTex = canvasTex(640, 380, () => {});
   g.add(cover, pages, pencil);
   g.position.set(-1.62, 0, 0.1);
   g.rotation.y = 0.18;
-  hotspot(g, "about", "Notebook · how I work");
+  hotspot(g, "method", "Notebook · method");
 }
 
 // Letters -> contact
 {
   const g = new THREE.Group();
   for (let i = 0; i < 3; i++) {
-    const e = rbox(0.24, 0.006, 0.15, 0.002, mat(i === 2 ? 0xfffbf4 : 0xf0e6d6, { roughness: 0.95 }));
+    const e = rbox(0.24, 0.006, 0.15, 0.002, mat(i === 2 ? 0xf5f7f1 : 0xdfe4dc, { roughness: 0.95 }));
     e.position.set(i * 0.012, 0.004 + i * 0.007, -i * 0.01);
     e.rotation.y = (i - 1) * 0.18;
     g.add(e);
   }
-  const seal = cyl(0.022, 0.022, 0.006, mat(C.accent, { roughness: 0.4 }), 20);
+  const seal = cyl(0.022, 0.022, 0.006, mat(0xe9c646, { roughness: 0.4 }), 20);
   seal.position.set(0.024, 0.027, -0.02);
   g.add(seal);
   g.position.set(-1.12, 0, 0.45);
   g.rotation.y = 0.3;
-  hotspot(g, "letters", "Letters · get in touch");
-}
-
-// Pinboard with prints on the wall
-const loader = new THREE.TextureLoader();
-{
-  const board = rbox(2.9, 0.58, 0.03, 0.01, mat(0xfffaf2, { roughness: 0.95 }));
-  board.position.set(0.72, 1.2, -1.02);
-  scene.add(board);
-  const prints = [
-    ["st-fidelity", "st", "Print · ST fidelity"], ["kill-tests", "gate", "Print · kill tests"],
-    ["ecg-overload", "overload", "Print · overload recovery"], ["microwave", "microwave", "Print · microwave compression"],
-    ["bandage", "gate", "Print · bandage wave", "bandage"], ["catheter", "gate", "Print · catheter rings", "catheter"],
-  ];
-  prints.forEach(([file, key, name, kid], i) => {
-    const tex = loader.load(`assets/prints/${file}.png`, invalidate);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const g = new THREE.Group();
-    const p = plane(0.39, 0.39, tex, { roughness: 0.9 });
-    p.castShadow = true;
-    const pin = mesh(new THREE.SphereGeometry(0.014, 12, 8), mat(i % 2 ? C.ink : C.accent, { roughness: 0.35 }), 0, 0.175, 0.01);
-    g.add(p, pin);
-    g.position.set(-0.45 + i * 0.468, 1.2, -0.995);
-    g.rotation.z = [0.02, -0.03, 0.015, -0.01, 0.03, -0.02][i];
-    hotspot(g, key, name, kid ? { idx: DATA.KILLS.findIndex(k => k.id === kid) } : {});
-  });
+  hotspot(g, "contact", "Letters · contact");
 }
 
 // Desk lamp and a beaker (decoration)
@@ -410,7 +374,7 @@ const loader = new THREE.TextureLoader();
   arm1.position.set(-2.05, 0.29, -0.55);
   const arm2 = cyl(0.01, 0.01, 0.42, lampMat, 12);
   arm2.rotation.z = -1.1; arm2.position.set(-1.87, 0.65, -0.55);
-  const head = cyl(0.03, 0.1, 0.12, mat(C.accent, { roughness: 0.4, side: THREE.DoubleSide }), 32);
+  const head = cyl(0.03, 0.1, 0.12, mat(C.cream, { roughness: 0.4, side: THREE.DoubleSide }), 32);
   head.rotation.z = -0.5; head.position.set(-1.68, 0.68, -0.52);
   scene.add(base, arm1, arm2, head);
   const lamp = new THREE.SpotLight(0xffe2b8, 3, 2.5, 0.6, 0.7, 1.6);
@@ -442,10 +406,10 @@ function drawMonitor(now) {
   for (let k = 0; k < n; k++) { trace[head % trace.length] = ecg(head / FS); head++; }
   t0 += n * 1000 / FS;
   ctx.fillStyle = "#0f1626"; ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = "#ff6f7d"; ctx.font = '500 22px "IBM Plex Mono", monospace';
+  ctx.fillStyle = "#ff6f7d"; ctx.font = '500 22px "Barlow Semi Condensed", sans-serif';
   ctx.fillText("II  25 mm/s", 18, 34);
-  ctx.textAlign = "right"; ctx.font = '600 64px "IBM Plex Mono", monospace'; ctx.fillText(String(HR), w - 20, 74);
-  ctx.font = '500 20px "IBM Plex Mono", monospace'; ctx.fillText("ST +0.20 mV", w - 20, 106); ctx.textAlign = "left";
+  ctx.textAlign = "right"; ctx.font = '600 64px "Barlow Semi Condensed", sans-serif'; ctx.fillText(String(HR), w - 20, 74);
+  ctx.font = '500 20px "Barlow Semi Condensed", sans-serif'; ctx.fillText("ST +0.20 mV", w - 20, 106); ctx.textAlign = "left";
   const N = trace.length, cur = head % N, X = i => 10 + i / N * (w - 20), Y = v => h * 0.72 - v * h * 0.36;
   ctx.strokeStyle = "#ff6f7d"; ctx.lineWidth = 3; ctx.beginPath();
   for (let i = 0; i < N; i++) {
@@ -481,6 +445,7 @@ function render(now) {
   camera.position.copy(pos);
   camera.lookAt(LOOK.clone().lerp(move.look, e));
   renderer.render(scene, camera);
+  placeTags();
   if (move.k !== move.target || aimNow.distanceTo(aim) > 0.002) invalidate();
   else move.last = 0;
 }
@@ -490,7 +455,9 @@ function resize() {
   if (!w || !h) return;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  const k = Math.min(2.7, Math.max(1, 1.75 / camera.aspect));
+  if (w > 760) camera.setViewOffset(w, h, -Math.min(0.12 * w, 220), 0.04 * h, w, h);
+  else camera.clearViewOffset();
+  const k = w > 760 ? 1.25 * Math.max(1, 1.75 / camera.aspect) : Math.min(3, Math.max(1, 2.1 / camera.aspect));
   camHome.copy(LOOK).add(BASE.clone().sub(LOOK).multiplyScalar(k));
   camera.updateProjectionMatrix();
   invalidate();
@@ -518,106 +485,167 @@ function pick(ev) {
   return o || null;
 }
 function highlight(g, on) {
-  g.traverse(o => { if (o.isMesh) o.material.emissive.setHex(on ? 0x3a1a20 : o.userData.base); });
+  g.traverse(o => { if (o.isMesh) o.material.emissive.setHex(on ? 0x2e2a0c : o.userData.base); });
+}
+const tags = [...tagBox.querySelectorAll(".tag")];
+function hover(g) {
+  if (g === hovered) return;
+  if (hovered) highlight(hovered, false);
+  hovered = g;
+  if (g) { highlight(g, true); printResult(g.userData.key); }
+  tags.forEach(t => t.classList.toggle("hot", !!g && t.dataset.key === g.userData.key));
+  renderer.domElement.style.cursor = g ? "pointer" : "";
+  invalidate();
 }
 renderer.domElement.addEventListener("pointermove", (ev) => {
   const r = renderer.domElement.getBoundingClientRect();
   aim.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
   if (reduced) aim.set(0, 0);
-  const g = move.target ? null : pick(ev);
-  if (g !== hovered) {
-    if (hovered) highlight(hovered, false);
-    hovered = g;
-    if (g) highlight(g, true);
-    renderer.domElement.style.cursor = g ? "pointer" : "";
-  }
-  if (g) {
-    tip.textContent = g.userData.name;
-    tip.style.transform = `translate(${ev.clientX - r.left + 14}px, ${ev.clientY - r.top + 14}px)`;
-    tip.hidden = false;
-  } else tip.hidden = true;
+  hover(move.target ? null : pick(ev));
   invalidate();
 });
-renderer.domElement.addEventListener("pointerleave", () => {
-  aim.set(0, 0); tip.hidden = true;
-  if (hovered) { highlight(hovered, false); hovered = null; }
-  invalidate();
-});
-renderer.domElement.addEventListener("click", (ev) => {
-  const g = pick(ev);
-  if (g) openFrom(g);
-});
+renderer.domElement.addEventListener("pointerleave", () => { aim.set(0, 0); hover(null); });
+renderer.domElement.addEventListener("click", (ev) => { const g = pick(ev); if (g) openFrom(g); });
 
-// ---------- the reader ----------
-let slot = null;
-function borrow(id) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  slot = { el, mark: document.createComment("slot") };
-  el.before(slot.mark);
-  readerBody.appendChild(el);
+// ---------- calibration tags ----------
+// Each tag is a real button pinned above its instrument; it follows the camera every frame.
+const anchors = new Map();
+for (const t of tags) {
+  const g = hotspots.find(h => h.userData.key === t.dataset.key && !h.userData.tube);
+  if (!g) { t.hidden = true; continue; }
+  const box = new THREE.Box3().setFromObject(g);
+  anchors.set(t, { g, p: new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y + 0.03, (box.min.z + box.max.z) / 2) });
+  t.addEventListener("pointerenter", () => hover(g));
+  t.addEventListener("focus", () => hover(g));
+  t.addEventListener("pointerleave", () => hover(null));
+  t.addEventListener("blur", () => hover(null));
+  t.addEventListener("click", () => openFrom(g));
 }
-function giveBack() {
-  if (slot) { slot.mark.replaceWith(slot.el); slot = null; }
-  readerBody.innerHTML = "";
-}
-function paper(p) {
-  return `<article class="paper"><p class="kicker">${p.tag}</p><h3>${p.t}</h3>
-    <img src="${p.img}" alt="" class="paper-print"><p>${p.d}</p><p>${p.more}</p>
-    ${p.url ? `<a class="more" href="${p.url}">Open on GitHub ↗</a>` : `<p class="soon">The write-up and code will be published here.</p>`}</article>`;
-}
-function fill(key, idx) {
-  if (key === "st" || key === "impulse") borrow(key);
-  else if (key === "gate") {
-    borrow("kill-tests");
-    const b = document.querySelectorAll("#gate-list button")[idx >= 0 ? idx : 1];
-    if (b) b.click();
-  } else if (key === "about") {
-    readerBody.innerHTML = `<p class="kicker">Notebook</p><h3 class="reader-title">How I work</h3>`;
-    borrow("about-body");
-  } else if (key === "letters") {
-    readerBody.innerHTML = `<p class="kicker">Letters</p><h3 class="reader-title">Get in touch</h3>`;
-    borrow("letters-body");
-  } else {
-    const p = DATA.PROJECTS.find(x => x.id === key);
-    if (p) readerBody.innerHTML = paper(p);
+const v3 = new THREE.Vector3();
+function placeTags() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  tagBox.classList.toggle("moving", move.k > 0.02);
+  const placed = [];
+  const list = [...anchors].map(([t, a]) => {
+    v3.copy(a.p).project(camera);
+    return { t, x: (v3.x + 1) / 2 * w, y: (1 - v3.y) / 2 * h, off: v3.z > 1 || Math.abs(v3.x) > 1.05 || Math.abs(v3.y) > 1.05 };
+  }).sort((p, q) => q.y - p.y);
+  for (const p of list) {
+    const tw = p.t.offsetWidth, th = p.t.offsetHeight;
+    if (!tw) continue;
+    const half = tw / 2 + 4;
+    let x = Math.min(w - half, Math.max(half, p.x)), y = p.y - 6;
+    for (let n = 0; n < 6; n++) {
+      const hit = placed.find(r => Math.abs(r.x - x) < (r.w + tw) / 2 + 4 && Math.abs(r.y - y) < (r.h + th) / 2 + 2);
+      if (!hit) break;
+      y = hit.y - hit.h / 2 - th / 2 - 4;
+    }
+    placed.push({ x, y, w: tw, h: th });
+    p.t.style.visibility = p.off ? "hidden" : "";
+    p.t.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
   }
 }
-function openFrom(g, instant = false) {
-  const { key, idx } = g.userData;
-  if (hovered) { highlight(hovered, false); hovered = null; }
-  tip.hidden = true;
-  if (key === "files") { setView("plain"); document.getElementById("projects").scrollIntoView(); return; }
+
+// ---------- chart recorder ----------
+// A pen on a strip of ECG paper. Hovering an instrument drives the pen toward its measured value,
+// scaled so that the dashed line is the pass criterion. Red marks only the shortfall.
+const rec = document.getElementById("recorder"), rctx = rec.getContext("2d");
+const recLabel = document.getElementById("recorder-label");
+const pen = { x: 0, v: 0, target: 0, gap: false };
+let hist = new Float32Array(600), recRaf = 0;
+function recSize() {
+  const dpr = Math.min(devicePixelRatio, 2), w = Math.round(rec.clientWidth * dpr), h = Math.round(rec.clientHeight * dpr);
+  if (!w || !h || (w === rec.width && h === rec.height)) return;
+  rec.width = w; rec.height = h;
+  hist = new Float32Array(Math.ceil(w / (2 * dpr))).fill(pen.x);
+  drawRecorder();
+}
+function drawRecorder() {
+  const w = rec.width, h = rec.height, dpr = Math.min(devicePixelRatio, 2), ctx = rctx;
+  ctx.fillStyle = "#fbfcf8"; ctx.fillRect(0, 0, w, h);
+  const s = 8 * dpr;
+  for (let i = 0, x = 0; x <= w; i++, x += s) {
+    ctx.fillStyle = i % 5 ? "#f4dcd6" : "#e9b9ae"; ctx.fillRect(Math.round(x), 0, i % 5 ? 1 : Math.max(1, dpr), h);
+  }
+  for (let i = 0, y = h; y >= 0; i++, y -= s) {
+    ctx.fillStyle = i % 5 ? "#f4dcd6" : "#e9b9ae"; ctx.fillRect(0, Math.round(y), w, i % 5 ? 1 : Math.max(1, dpr));
+  }
+  const top = 40 * dpr, base = h - 12 * dpr, Y = v => base - v * (base - top);
+  // pass line
+  ctx.strokeStyle = "#14213a"; ctx.lineWidth = dpr; ctx.setLineDash([6 * dpr, 4 * dpr]);
+  ctx.beginPath(); ctx.moveTo(0, Y(1)); ctx.lineTo(w, Y(1)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = "#14213a"; ctx.font = `500 ${12 * dpr}px "Barlow Semi Condensed", sans-serif`;
+  ctx.textAlign = "right"; ctx.fillText("PASS LINE", w - 10 * dpr, Y(1) - 5 * dpr); ctx.textAlign = "left";
+  // trace, newest sample at the pen
+  const penX = w * 0.82, step = 2 * dpr, n = hist.length;
+  ctx.strokeStyle = "#14213a"; ctx.lineWidth = 1.6 * dpr; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = penX - (n - 1 - i) * step;
+    if (x < -step) continue;
+    const y = Y(hist[i]);
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  }
+  ctx.stroke();
+  // shortfall between the pen and the pass line
+  if (pen.gap && pen.x < 1) {
+    ctx.fillStyle = "#b8322b"; ctx.fillRect(penX - dpr, Y(1), 2 * dpr, Y(pen.x) - Y(1));
+  }
+  ctx.fillStyle = "#14213a"; ctx.beginPath(); ctx.arc(penX, Y(pen.x), 3.5 * dpr, 0, 7); ctx.fill();
+}
+function recStep() {
+  recRaf = 0;
+  pen.v = pen.v * 0.8 + (pen.target - pen.x) * 0.09;
+  pen.x += pen.v;
+  hist.copyWithin(0, 1); hist[hist.length - 1] = pen.x;
+  drawRecorder();
+  if (Math.abs(pen.v) > 1e-4 || Math.abs(pen.target - pen.x) > 1e-3) recRaf = requestAnimationFrame(recStep);
+}
+const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const PLACES = { method: "Notebook: how each test is chosen", contact: "Letters: write to me", register: "File box: the full test register" };
+function printResult(key) {
+  const r = DATA.REPORTS[key];
+  let level = 0, html;
+  if (r && r.kill) {
+    level = Math.min(1.12, r.kill.got / r.kill.need);
+    html = `<b>${r.no}</b> ${esc(r.title)} · measured ${esc(r.meas)}, ${esc(r.measSub)} · <span class="${r.stamp[0] === "fail" ? "f" : ""}">${r.stamp[1]}</span>`;
+  } else if (r) {
+    html = `<b>${r.no}</b> ${esc(r.title)} · ${r.stamp[1]}`;
+  } else html = PLACES[key] || "";
+  recLabel.innerHTML = html;
+  pen.target = level; pen.gap = !!(r && r.kill);
+  if (reduced) { pen.x = level; pen.v = 0; hist.fill(level); drawRecorder(); }
+  else if (!recRaf) recRaf = requestAnimationFrame(recStep);
+}
+new ResizeObserver(recSize).observe(rec);
+// Touch screens have no hover: the recorder prints each result in turn while it is on screen.
+if (matchMedia("(hover: none)").matches) {
+  recLabel.textContent = "Tap a tag to open its report.";
+  const cycle = Object.keys(DATA.REPORTS).filter(k => !DATA.REPORTS[k].hidden);
+  let ci = 0, recVisible = false;
+  new IntersectionObserver(([e]) => { recVisible = e.isIntersecting; }).observe(rec);
+  setInterval(() => {
+    if (!recVisible || document.hidden || reader.open || root.dataset.view !== "lab") return;
+    printResult(cycle[ci++ % cycle.length]);
+  }, reduced ? 6000 : 3200);
+}
+
+// ---------- opening a report ----------
+const SECTIONS = new Set(["method", "contact", "register"]);
+function openFrom(g) {
+  const { key } = g.userData;
+  hover(null);
+  if (SECTIONS.has(key)) { document.getElementById(key).scrollIntoView({ behavior: reduced ? "auto" : "smooth" }); return; }
+  if (!DATA.REPORTS[key] || !window.openReport) return;
   const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3());
   move.to.copy(camHome).lerp(c.clone().add(new THREE.Vector3(0, 0.25, 0.9)), 0.55);
   move.look.copy(LOOK).lerp(c, 0.6);
-  const go = () => { fill(key, idx); reader.showModal(); reader.scrollTop = 0; };
-  if (reduced || instant) { move.k = move.target = 1; go(); invalidate(); return; }
+  const go = () => window.openReport(key);
+  if (reduced) { move.k = move.target = 1; go(); invalidate(); return; }
   move.target = 1; move.arrive = go;
   invalidate();
 }
-reader.addEventListener("close", () => {
-  giveBack();
-  move.target = 0; move.arrive = null;
-  invalidate();
-});
-document.getElementById("reader-close").addEventListener("click", () => reader.close());
-reader.addEventListener("click", (e) => { if (e.target === reader) reader.close(); });
-
-// Keyboard and screen-reader access: the same objects as buttons.
-document.querySelectorAll("#lab-objects button").forEach(b => b.addEventListener("click", () => {
-  const g = hotspots.find(h => h.userData.key === b.dataset.key && (b.dataset.idx === undefined || h.userData.idx === +b.dataset.idx));
-  if (g) openFrom(g);
-}));
+reader.addEventListener("close", () => { move.target = 0; move.arrive = null; invalidate(); });
 
 resize();
 wrap.classList.add("ready");
 invalidate();
-
-// Deep link to one object: ?open=st, ?open=impulse, ?open=gate&idx=2, ?open=about ...
-const q = new URLSearchParams(location.search), want = q.get("open");
-if (want) {
-  const idx = q.has("idx") ? +q.get("idx") : undefined;
-  const g = hotspots.find(h => h.userData.key === want && (idx === undefined || h.userData.idx === idx));
-  if (g) openFrom(g, true);
-}
