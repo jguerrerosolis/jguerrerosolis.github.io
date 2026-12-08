@@ -237,136 +237,90 @@
   const ORDER = Object.keys(REPORTS).filter(k => !REPORTS[k].hidden && !REPORTS[k].parent);
   const seqOf = key => REPORTS[key].parent ? REPORTS[REPORTS[key].parent].members : ORDER;
 
-  // Card art, drawn for the square card instead of cropping a figure. Kill tests are a panel meter
-  // reading the result against the pass line; projects are a trace on ECG paper.
+  // Card art in the style of the printed figures: cream ECG paper, red and navy ink, no labels.
+  // Everything is drawn inside a margin, below the corner where the stamp sits, so nothing is cut.
   const artCache = {};
-  const LBL = "'Barlow Semi Condensed', sans-serif", SER = "'STIX Two Text', Georgia, serif";
-  function plate(ctx, W, code) {
-    ctx.fillStyle = "#f6f2e7"; ctx.fillRect(0, 0, W, W);
-    for (let n = 0; n < 9000; n++) { ctx.fillStyle = `rgba(80,60,30,${Math.random() * 0.05})`; ctx.fillRect(Math.random() * W, Math.random() * W, 1.5, 1.5); }
-    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(28, 28, W - 56, W - 56);
-    ctx.lineWidth = 1; ctx.strokeRect(36, 36, W - 72, W - 72);
-    ctx.fillStyle = C.ink; ctx.font = `600 46px ${LBL}`; ctx.textAlign = "left"; ctx.fillText(code, 64, 104);
-  }
-  function meter(ctx, W, r) {
-    const k = r.kill, f = fmt(k), cx = W / 2, cy = 560, R = 320, lo = k.lo ?? 0;
-    const a0 = Math.PI * (1 + 1 / 9), a1 = Math.PI * (2 - 1 / 9), A = v => a0 + (a1 - a0) * Math.min(1, Math.max(0, (v - lo) / (k.max - lo)));
-    const P = (a, rad) => [cx + Math.cos(a) * rad, cy + Math.sin(a) * rad];
-    // fail band up to the pass line, hatched; pass band beyond it
-    ctx.lineCap = "butt";
-    ctx.strokeStyle = "rgba(184,50,43,0.85)"; ctx.lineWidth = 22; ctx.beginPath(); ctx.arc(cx, cy, R - 11, a0, A(k.need)); ctx.stroke();
-    ctx.strokeStyle = C.ok; ctx.lineWidth = 22; ctx.beginPath(); ctx.arc(cx, cy, R - 11, A(k.need), a1); ctx.stroke();
-    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R, a0, a1); ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx, cy, R - 22, a0, a1); ctx.stroke();
-    // ticks and numbers
-    const span = k.max - lo, step = span <= 1.2 ? 0.2 : span <= 12 ? 2 : span <= 20 ? 4 : 20;
-    ctx.fillStyle = C.ink; ctx.font = `500 34px ${LBL}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    for (let i = 0; lo + i * step / 4 <= k.max + 1e-9; i++) {
-      const v = lo + i * step / 4, a = A(v), major = i % 4 === 0, [x1, y1] = P(a, R), [x2, y2] = P(a, R + (major ? 24 : 12));
-      ctx.lineWidth = major ? 3 : 1.5; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-      if (major) { const [tx, ty] = P(a, R + 52); ctx.fillText(+v.toFixed(2) + "", tx, ty); }
+  const INK = { paper: "#fdf6ee", minor: "#f6d9d0", major: "#e6aba3", red: "#b8323f", navy: "#1e2742", slate: "#4d6178", grey: "#8a8a93", pale: "#d9d3cc" };
+  const S = 640, M = 56, TOP = 112, BOT = S - 56;
+  function paper(ctx) {
+    ctx.fillStyle = INK.paper; ctx.fillRect(0, 0, S, S);
+    for (const [step, col, w] of [[12.8, INK.minor, 1], [64, INK.major, 1.4]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath();
+      for (let p = 0; p <= S + 0.1; p += step) { ctx.moveTo(p, 0); ctx.lineTo(p, S); ctx.moveTo(0, p); ctx.lineTo(S, p); }
+      ctx.stroke();
     }
-    // the pass line, written before the calculation
-    const [p1x, p1y] = P(A(k.need), R - 40), [p2x, p2y] = P(A(k.need), R + 26);
-    ctx.setLineDash([8, 6]); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(p1x, p1y); ctx.lineTo(p2x, p2y); ctx.stroke(); ctx.setLineDash([]);
-    const [lx, ly] = P(A(k.need), R - 70);
-    ctx.font = `600 30px ${LBL}`; ctx.fillText("PASS", lx, ly);
-    // needle with a soft shadow, then the pivot
-    const [nx, ny] = P(A(k.got), R - 30);
-    ctx.save(); ctx.translate(5, 7); ctx.strokeStyle = "rgba(0,0,0,0.18)"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(nx, ny); ctx.stroke(); ctx.restore();
-    ctx.strokeStyle = C.ink; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(nx, ny); ctx.stroke();
-    ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(cx, cy, 20, 0, 7); ctx.fill();
-    ctx.fillStyle = "#c9c2ad"; ctx.beginPath(); ctx.arc(cx, cy, 7, 0, 7); ctx.fill();
-    // the reading
-    ctx.fillStyle = C.ink; ctx.textBaseline = "alphabetic";
-    ctx.font = `500 104px ${SER}`; ctx.fillText(k.unit ? f(k.got) : "AUC " + f(k.got), cx, 688);
-    ctx.font = `500 38px ${LBL}`; ctx.fillStyle = "#475366"; ctx.fillText("needed " + f(k.need), cx, 742);
-    ctx.textAlign = "left";
   }
-  // A synthetic beat: P, QRS, ST level st (mV), T. t in seconds from the beat start.
+  function path(ctx, n, fx, fy, col, w, dash) {
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = ctx.lineCap = "round"; ctx.setLineDash(dash || []);
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) { const x = fx(i / n), y = fy(i / n); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  const gauss = (t, c, w, a) => a * Math.exp(-(((t - c) / w) ** 2));
+  // One beat in mV; st raises the ST segment and the T wave with it.
   const beat = (t, st) => {
-    const g = (c, w, a) => a * Math.exp(-(((t - c) / w) ** 2));
-    let v = g(0.1, 0.03, 0.15) + g(0.22, 0.01, -0.12) + g(0.25, 0.012, 1.2) + g(0.28, 0.012, -0.3) + g(0.48, 0.06, 0.35);
-    if (t > 0.3 && t < 0.42) v += st; else if (t >= 0.42 && t < 0.5) v += st * (0.5 - t) / 0.08; else if (t > 0.28 && t <= 0.3) v += st * (t - 0.28) / 0.02;
+    let v = gauss(t, 0.1, 0.022, 0.16) + gauss(t, 0.215, 0.008, -0.12) + gauss(t, 0.24, 0.009, 1.5) + gauss(t, 0.262, 0.009, -0.35) + gauss(t, 0.46, 0.045, 0.42);
+    if (t > 0.27 && t < 0.52) v += st * Math.min(1, (t - 0.27) / 0.012) * Math.min(1, (0.52 - t) / 0.06);
     return v;
   };
-  function trace(ctx, W, key) {
-    ctx.fillStyle = C.ink; ctx.font = `600 46px ${LBL}`; ctx.textAlign = "left";
-    ctx.fillText(REPORTS[key].no, 48, 92);
-    ctx.font = `500 38px ${LBL}`;
-    if (key === "st") {
-      const X = t => 40 + t * 480, Y = v => 470 - v * 200, T = 0.8;
-      const line = (st, col, wdt, dash) => {
-        ctx.strokeStyle = col; ctx.lineWidth = wdt; ctx.setLineDash(dash || []); ctx.beginPath();
-        for (let i = 0; i <= 1500; i++) { const t = i / 1000, v = beat(t % T, st); i ? ctx.lineTo(X(t), Y(v)) : ctx.moveTo(X(t), Y(v)); }
-        ctx.stroke(); ctx.setLineDash([]);
-      };
-      ctx.fillStyle = "rgba(184,50,43,0.12)"; ctx.fillRect(X(0.3), Y(0.2), X(0.42) - X(0.3), Y(0.07) - Y(0.2));
-      ctx.fillRect(X(1.1), Y(0.2), X(1.22) - X(1.1), Y(0.07) - Y(0.2));
-      line(0.2, "rgba(20,33,58,0.45)", 3, [10, 7]); line(0.07, C.accent, 4.5);
-      ctx.fillStyle = C.ink; ctx.fillText("+200 µV elevation", 300, 170);
-      ctx.fillStyle = C.accent; ctx.fillText("after a filter that passes", 300, 640);
-      ctx.fillStyle = C.ink;
-    } else if (key === "overload") {
-      const X = t => 40 + t * 240, rail = 210, Y = v => 520 - v * 160;
-      ctx.strokeStyle = C.ink; ctx.setLineDash([12, 8]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(40, rail); ctx.lineTo(760, rail); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillText("supply rail", 560, rail - 16);
-      ctx.strokeStyle = C.accent; ctx.lineWidth = 4.5; ctx.beginPath();
-      for (let i = 0; i <= 3000; i++) {
-        const t = i / 1000; let v = beat(t % 0.8, 0) * 0.9;
-        if (t > 0.9) v += 4 * Math.exp(-(t - 0.9) / 0.45) * (t < 0.95 ? (t - 0.9) / 0.05 : 1);
-        const y = Math.max(rail, Y(v)); i ? ctx.lineTo(X(t), y) : ctx.moveTo(X(t), y);
+  const DRAW = {
+    st(ctx) {
+      const X = t => M + (t / 1.6) * (S - 2 * M), Y = v => BOT - 90 - v * 230;
+      const fy = st => u => Y(beat((u * 1.6) % 0.8, st));
+      path(ctx, 1600, u => X(u * 1.6), fy(0.2), INK.grey, 3.5);
+      path(ctx, 1600, u => X(u * 1.6), fy(0.07), INK.red, 4.5);
+    },
+    overload(ctx) {
+      const X = u => M + u * (S - 2 * M), base = BOT - 40, top = TOP + 40, Y = v => base - v * (base - top);
+      const rise = u => u < 0.08 ? 0 : Math.min(1, (u - 0.08) / 0.02) * 0.7;
+      const ideal = u => u < 0.1 ? rise(u) : 0.7 * Math.exp(-(u - 0.1) / 0.05);
+      const real = u => u < 0.1 ? rise(u) : 0.7 * (1 + 0.6 * (1 - Math.exp(-(u - 0.1) / 0.025))) * Math.exp(-(u - 0.1) / 0.16);
+      path(ctx, 800, X, u => Y(ideal(u)), INK.grey, 3.5, [12, 9]);
+      path(ctx, 800, X, u => Y(real(u)), INK.red, 4.5);
+    },
+    microwave(ctx) {
+      const x0 = M, y0 = TOP - 20, w = S - 2 * M, h = BOT - y0, cx = S / 2, ay = y0 + h * 0.3;
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip();
+      const img = ctx.getImageData(x0, y0, w, h), d = img.data;
+      const red = [184, 50, 63], navy = [30, 39, 66], bg = [253, 246, 238];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const px = x0 + x, py = y0 + y, r = Math.hypot(px - cx, py - ay), above = py < ay;
+        const wave = Math.cos(r / 34), fall = above ? 1 : Math.exp(-r / 230) * 0.75, a = Math.min(1, Math.abs(wave) * 1.25) * fall;
+        const c = wave > 0 ? red : navy, i = (y * w + x) * 4;
+        for (let k = 0; k < 3; k++) d[i + k] = bg[k] + (c[k] - bg[k]) * a;
+        d[i + 3] = 255;
       }
-      ctx.stroke();
-      ctx.fillText("overload", X(0.7), rail - 16);
-      ctx.fillText("recovery", X(1.5), Y(1.6) - 20);
-    } else if (key === "microwave") {
-      const cx = 400, cy = 400;
-      for (let i = 9; i >= 1; i--) { ctx.strokeStyle = `rgba(184,50,43,${0.08 + i * 0.05})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, 700, 60 + i * 52, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke(); }
-      const layer = (rx, ry, fill, stroke) => { ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.fill(); ctx.stroke(); };
-      layer(250, 190, "rgba(233,198,70,0.25)", C.ink); layer(225, 168, "rgba(184,50,43,0.18)", C.ink); layer(60, 50, "#f6f2e7", C.ink);
-      ctx.fillStyle = C.ink; ctx.fillRect(250, 690, 300, 14);
-      ctx.textAlign = "center"; ctx.fillText("antenna", 400, 755); ctx.fillText("muscle", 400, 300); ctx.fillText("fat", 640, 210); ctx.textAlign = "left";
-    } else {
-      const X = t => 60 + t / 2 * 520, Yv = v => 470 - v * 110;
-      ctx.strokeStyle = C.ink; ctx.globalAlpha = 0.35; ctx.lineWidth = 3; ctx.beginPath();
-      ctx.moveTo(X(0), Yv(0)); ctx.lineTo(X(0.2), Yv(0)); ctx.lineTo(X(0.2), Yv(3)); ctx.lineTo(X(0.3), Yv(3)); ctx.lineTo(X(0.3), Yv(0)); ctx.lineTo(X(2), Yv(0)); ctx.stroke();
-      ctx.globalAlpha = 1; ctx.strokeStyle = C.accent; ctx.lineWidth = 4; ctx.beginPath();
+      ctx.putImageData(img, x0, y0);
+      ctx.restore();
+      ctx.strokeStyle = INK.navy; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0, ay); ctx.lineTo(x0 + w, ay); ctx.stroke();
+    },
+    impulse(ctx) {
+      const X = u => M + u * (S - 2 * M), base = BOT - 150, Y = v => base - v * 95;
       const tau = 1 / (2 * Math.PI * 0.05);
-      for (let i = 0; i <= 400; i++) { const t = i / 200, s = t - 0.2; let y = 0; if (s >= 0 && s < 0.1) y = 3 * Math.exp(-s / tau); else if (s >= 0.1) y = 3 * (Math.exp(-s / tau) - Math.exp(-(s - 0.1) / tau)); i ? ctx.lineTo(X(t), Yv(y)) : ctx.moveTo(X(t), Yv(y)); }
-      ctx.stroke();
-    }
-  }
-  function rack(ctx, W) {
-    const x0 = 210, x1 = 720, top = 136, rowH = 50;
-    ctx.textBaseline = "middle";
+      path(ctx, 2, X, u => Y(0), INK.grey, 2, [8, 8]);
+      path(ctx, 800, X, u => { const t = u * 2, s = t - 0.2; return Y(s < 0 || s >= 0.1 ? 0 : 3); }, INK.grey, 3.5);
+      path(ctx, 800, X, u => { const t = u * 2, s = t - 0.2; let y = 0; if (s >= 0 && s < 0.1) y = 3 * Math.exp(-s / tau); else if (s >= 0.1) y = 3 * (Math.exp(-s / tau) - Math.exp(-(s - 0.1) / tau)); return Y(y); }, INK.red, 4.5);
+    },
+  };
+  // Kill tests: one bar per idea against its pass line. A single test shows its own bar in ink.
+  function bars(ctx, only) {
+    const n = KILLS.length, gap = 14, bw = (S - 2 * M - gap * (n - 1)) / n, H = BOT - TOP;
     KILLS.forEach((k, i) => {
-      const y = top + i * rowH + rowH / 2, lo = k.lo ?? 0, X = v => x0 + (x1 - x0) * Math.min(1, (v - lo) / (k.max - lo));
-      ctx.fillStyle = C.ink; ctx.font = `500 30px ${LBL}`; ctx.textAlign = "left"; ctx.fillText("KT-" + String(i + 1).padStart(2, "0"), 64, y);
-      ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.strokeRect(x0, y - 12, x1 - x0, 24);
-      ctx.fillStyle = C.ink; ctx.fillRect(x0, y - 12, X(k.got) - x0, 24);
-      ctx.strokeStyle = C.accent; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(X(k.need), y - 20); ctx.lineTo(X(k.need), y + 20); ctx.stroke();
+      const lo = k.lo ?? 0, f = v => Math.min(1, Math.max(0, (v - lo) / (k.max - lo))), x = M + i * (bw + gap);
+      const on = !only || only === k.id;
+      ctx.fillStyle = on ? INK.navy : INK.pale; ctx.fillRect(x, BOT - f(k.got) * H, bw, f(k.got) * H);
+      ctx.fillStyle = on ? INK.red : "#e7b7b5"; ctx.fillRect(x - 6, BOT - f(k.need) * H - 2.5, bw + 12, 5);
     });
-    ctx.textBaseline = "alphabetic"; ctx.textAlign = "center";
-    ctx.fillStyle = C.ink; ctx.font = `500 52px ${SER}`; ctx.fillText("0 of 10 passed", W / 2, 718);
-    ctx.fillStyle = "#475366"; ctx.font = `500 32px ${LBL}`; ctx.fillText("red tick: pass line fixed in advance", W / 2, 756);
-    ctx.textAlign = "left";
   }
   function art(key) {
     if (artCache[key]) return artCache[key];
-    const r = REPORTS[key], W = 800, cv = document.createElement("canvas"); cv.width = cv.height = W;
+    const r = REPORTS[key], cv = document.createElement("canvas"); cv.width = cv.height = S;
     const ctx = cv.getContext("2d");
-    if (r.kill) { plate(ctx, W, r.no); meter(ctx, W, r); }
-    else if (r.members) { plate(ctx, W, "KT-01 to KT-10"); rack(ctx, W); }
-    else { ecgGrid(ctx, W, W, 16); trace(ctx, W, key); }
+    paper(ctx);
+    if (r.kill) bars(ctx, key); else if (r.members) bars(ctx); else (DRAW[key] || DRAW.impulse)(ctx);
     return (artCache[key] = cv.toDataURL("image/png"));
   }
-  // Prints drawn before the label font arrived would keep a fallback face: redraw them once it loads.
-  const ART_FONT = "500 26px 'Barlow Semi Condensed'";
-  if (!document.fonts.check(ART_FONT) || !document.fonts.check("500 96px 'STIX Two Text'")) Promise.all([document.fonts.load(ART_FONT), document.fonts.load("600 30px 'Barlow Semi Condensed'"), document.fonts.load("500 96px 'STIX Two Text'")]).then(() => {
-    for (const k in artCache) delete artCache[k];
-    document.querySelectorAll("img[data-art]").forEach(img => { img.src = art(img.dataset.art); });
-  });
+
 
   function gaugeHTML(k) {
     const f = fmt(k), got = 100 * k.got / k.max, need = 100 * k.need / k.max;
@@ -402,7 +356,7 @@
       cat.querySelector("button").addEventListener("click", () => window.openReport(r.parent, "replace"));
     } else cat.textContent = r.no + " · " + r.topic;
     $("report-title").textContent = r.title;
-    $("rep-fig").src = art(key); $("rep-fig").dataset.art = key;
+    $("rep-fig").src = art(key);
     $("rep-sum").textContent = r.sum || "";
     const code = $("rep-code"); code.hidden = !r.code; if (r.code) code.href = r.code;
     $("rep-dut").textContent = r.dut;
@@ -458,7 +412,7 @@
     ORDER.forEach((key, i) => {
       const r = REPORTS[key], b = document.createElement("button");
       b.type = "button"; b.className = r.members ? "card collection" : "card";
-      b.innerHTML = `<span class="card-art"><img src="${art(key)}" data-art="${key}" alt="" loading="lazy">${stampHTML(r.stamp)}</span>
+      b.innerHTML = `<span class="card-art"><img src="${art(key)}" alt="" loading="lazy">${stampHTML(r.stamp)}</span>
         <span class="card-label"><small>${r.members ? `Collection of ${r.members.length}` : r.topic} · ${String(i + 1).padStart(2, "0")}/${String(ORDER.length).padStart(2, "0")}</small><b>${r.title}</b></span>`;
       b.addEventListener("click", () => window.openReport(key));
       track.appendChild(b);
