@@ -326,3 +326,9 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
 .ledger tr.sub td { padding-top: 8px; padding-bottom: 8px; font-size: 0.95em; }
 .ledger tr.sub td.no { padding-left: 18px; color: var(--ink-2); }
 .ledger tr.sub td.entry { padding-left: 18px; border-left: 2px solid var(--rule); }
+
+/* Kill-test write-up: idea, method, result, reason */
+.story { margin: 20px 0 0; }
+.story dt { font: 600 0.8125rem/1.2 var(--label); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); margin-top: 18px; }
+.story dt:first-child { margin-top: 0; }
+.story dd { margin: 6px 0 0; max-width: 62ch; }

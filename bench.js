@@ -148,34 +148,34 @@
 
   // ---------- the gate ----------
   const KILLS = [
-    { id: "radial", name: "Radial-to-central pressure gap", got: 0.053, need: 1, max: 1.2, unit: " mmHg", better: "up",
+    { id: "radial", hyp: "In patients on vasopressors the radial arterial line can read several mmHg below the aorta. The idea was that the shape of the radial waveform alone would reveal how big that gap is, without placing a femoral line.", how: "A simulated circulation (aorta, arm arteries, catheter) with 20 parameters over their physiological ranges. At eight operating points a global search looked for two patients whose gap differs by 10 mmHg but whose radial waves look the same. Regressors were then trained on 20,000 simulated patients.", found: "Every operating point had such a pair: radial waves differing by 0.053 mmHg or less, against at least 1 mmHg required. The best trained regressor reached an error of 4.0 mmHg, against 5.2 for always guessing the population mean.", why: "The arm is an unknown filter driven by an unknown aortic wave, and one waveform cannot separate the two. The only manoeuvre that broke the confusion, briefly occluding the hand, was already published as a bedside test in 1994.", name: "Radial-to-central pressure gap", got: 0.053, need: 1, max: 1.2, unit: " mmHg", better: "up",
       crit: "Two cases 10 mmHg apart must give radial waveforms that differ by at least 1 mmHg.",
       res: "They differ by 0.053 mmHg or less, so the gap is not identifiable from the radial wave alone.", dir: "radial-central-pressure-gap" },
-    { id: "catheter", name: "Catheter laterolog rings", got: 94.7, need: 95, max: 100, lo: 80, unit: " %",
+    { id: "catheter", hyp: "Nerve-block catheters often slip back out of the anaesthetic depot without any visible sign. Four ring electrodes at unequal spacing near the tip, as in well-logging tools, could measure resistivity at several depths and detect the slip against a baseline taken after placement.", how: "An axisymmetric finite-volume model of catheter, fibrin sheath, depot and tissue, checked against analytical solutions. 60 simulated patients with sheath, depot size and conductivities varied. For each failure state, its distance in noise units to the nearest working state. The same test with four equally spaced rings, the layout of the closest patent.", found: "Withdrawal was told apart in 94.7 % of cases, against 95 % required. Equally spaced rings reached 94.5 %. Counting by patient, the interval runs from 89 % to 99 %, so the result cannot tell 95 % from 90 %.", why: "Not the 0.3 points. The unequal spacing was the only new element, and it gave no advantage over the equally spaced layout already patented for insulin cannulas, so there was no invention left. The write-up lists the model's known limitations.", name: "Catheter laterolog rings", got: 94.7, need: 95, max: 100, lo: 80, unit: " %",
       crit: "Detect catheter withdrawal in at least 95 % of simulated cases.",
       res: "94.7 %, and equally spaced rings, the known layout, reached 94.5 %.", dir: "catheter-laterolog-impedance" },
-    { id: "bandage", name: "Bandage flexural wave", got: 66.6, need: 95, max: 100, unit: " %",
+    { id: "bandage", hyp: "Nurses hit the target pressure of a compression bandage in few applications, and checking it needs a sensor slid under the bandage. The speed of a bending wave along the bandage depends on its tension, and modelling the leg underneath could turn that speed into pressure.", how: "An exact dispersion model of a tensioned bandage on viscoelastic tissue over bone, verified against known limits. Two million simulated legs. The inversion at three frequencies was compared with the classic free-fabric formula, calibrated once.", found: "The wave can be measured in 95.7 % of legs. The inversion puts pressure within ±5 mmHg in 66.6 % of them, against 95 % required, and its worst-case error is only 16 % lower than that of the simple formula.", why: "Tissue viscosity kills the wave above about 1.5 kHz, and mode mixing spoils it below 500 Hz. In the narrow band left, bandage tension and tissue stiffness change the wave in the same way.", name: "Bandage flexural wave", got: 66.6, need: 95, max: 100, unit: " %",
       crit: "Pressure within ±5 mmHg in at least 95 % of legs.",
       res: "66.6 %. The wave is measurable, but the tissue underneath blurs the tension.", dir: "bandage-tension-flexural-wave" },
-    { id: "incubator", name: "Incubator vapour balance", got: 41.2, need: 80, max: 100, unit: " %",
+    { id: "incubator", hyp: "A preterm infant's evaporative water loss is estimated today from weights and daily fluid balances. The incubator already controls humidity, so its vapour balance (water added plus water evaporated equals water carried out by the air) could give that loss continuously and without contact.", how: "A Monte Carlo of the vapour balance with 100,000 scenarios, drawing humidity and flow sensor errors, air renewal and conditions from realistic ranges, then repeated with sensor errors scaled down.", found: "41.2 % of scenarios were within ±20 mL/kg/day, against 80 % required.", why: "The infant's evaporation is only about 6.5 % of the water leaving with the air, so ordinary sensor errors swamp it. Raising humidity does not help: it raises the air term and lowers the infant's evaporation at once.", name: "Incubator vapour balance", got: 41.2, need: 80, max: 100, unit: " %",
       crit: "Infant water loss within ±20 mL/kg/day in at least 80 % of scenarios.",
       res: "41.2 %. The infant's evaporation is 6.5 % of the water leaving with the air.", dir: "incubator-water-loss" },
-    { id: "bladder", name: "Bladder tracer curve", got: 51.0, need: 80, max: 100, unit: " %",
+    { id: "bladder", hyp: "During continuous bladder irrigation after prostate surgery, the retained volume is tracked with a weight balance whose error builds up. A small saline bolus in the inflow, read by a conductivity cell on the outflow, could give the absolute bladder volume from the shape of the washout curve.", how: "Simulated washout curves with mixing, part of the inflow short-circuiting to the drainage eyes, noise and drift. Volume, short-circuit fraction and delay were fitted inside a 30 minute window, from several starting values.", found: "51.0 % of scenarios were within 25 % or 30 mL, against 80 % required. Without noise the same fit reached 92.5 %.", why: "Irrigation flow is low, about 10 mL/min, so with strong short-circuiting the tail of the curve lasts hours and looks like baseline drift. Over hours the existing weight balance is better, and it already detects obstruction within minutes.", name: "Bladder tracer curve", got: 51.0, need: 80, max: 100, unit: " %",
       crit: "Bladder volume within max(25 %, 30 mL) in at least 80 % of scenarios, 30 min window.",
-      res: "51.0 %.", dir: "bladder-tracer" },
-    { id: "uterus", name: "Uterine firmness belt", got: 46.1, need: 80, max: 100, unit: " %",
+      res: "51.0 % of scenarios within the criterion. At low irrigation flow the washout tail looks like baseline drift.", dir: "bladder-tracer" },
+    { id: "uterus", hyp: "After birth, uterine atony is caught by hand. A belt that presses the abdomen with punches of several radii could separate the abdominal wall from the uterus and track uterine firmness continuously, with a softening alarm.", how: "A contact model of a layer on a half-space, verified against known limits. A simulated population of wall thicknesses and stiffnesses, inverting uterine firmness from the forces at three radii with 5 % noise.", found: "46.1 % of cases were within ±30 %, against 80 % required. A single radius gave 23.8 %; thin walls or 2 % noise did not reach the line either.", why: "The inversion is ill-conditioned: 100 % correct without noise, 78 % at 1 % noise, 46 % at 5 %. A firm uterus under a soft wall is barely visible through it.", name: "Uterine firmness belt", got: 46.1, need: 80, max: 100, unit: " %",
       crit: "Uterine stiffness within ±30 % in at least 80 % of cases at 5 % noise.",
       res: "46.1 %. Wall and uterus cannot be separated at realistic noise.", dir: "uterine-firmness-indentation" },
-    { id: "mouthpiece", name: "Acoustic spirometry mouthpiece", got: 28, need: 90, max: 100, unit: " %",
+    { id: "mouthpiece", hyp: "In home spirometry without supervision, a leak at the lips or a closed glottis spoils the blow. A speaker and microphone in the mouthpiece, measuring acoustic impedance at 120 and 650 Hz just before the blow, could block bad manoeuvres.", how: "An acoustic model of mouthpiece, airway, leak and flowmeter, with the flowmeter resistance capped by the ATS/ERS back-pressure limit. A Monte Carlo of seven classes with 3000 draws each, and exploratory runs moving the source.", found: "Sensitivity for a 10 mm² lip leak was 28 % at 90 % specificity, against 90 % required. No source position reached the line.", why: "The flowmeter keeps the tube open, and that opening short-circuits the sound source, so the microphone hardly hears what lies behind the lips. Leaks also happen during the blow, when flow noise covers the probe.", name: "Acoustic spirometry mouthpiece", got: 28, need: 90, max: 100, unit: " %",
       crit: "Detect a 10 mm² lip leak with at least 90 % sensitivity at 90 % specificity.",
       res: "28 %. The open flowmeter short-circuits the sound source.", dir: "acoustic-spirometry-mouthpiece" },
-    { id: "lymphedema", name: "Two-radius indentation, lymphedema", got: 0.57, need: 0.75, max: 1, unit: "", fmt: 2,
+    { id: "lymphedema", hyp: "In lymphedema the share of fluid, fat and fibrosis decides the surgery, and today it needs MRI or elastography. Indenting the limb with two punch sizes and comparing the relaxation times could tell fluid-dominated tissue at the bedside.", how: "Finite elements for layered poroelastic and viscoelastic tissue, verified against theory. 120 simulated limbs in four tissue classes, with force curves for both radii including noise and drift.", found: "AUC 0.57 for fluid-dominated tissue, against 0.75 required. A single radius alone reached 0.72, so the second radius added nothing.", why: "The skin is 10 to 50 times stiffer than the tissue beneath and spreads the load like a plate, so the punch size stops mattering. The relaxation of skin and muscle dominates the signal.", name: "Two-radius indentation, lymphedema", got: 0.57, need: 0.75, max: 1, unit: "", fmt: 2,
       crit: "AUC of at least 0.75 for fluid-dominated tissue, and better than one radius.",
       res: "AUC 0.57; a single radius reached 0.72.", dir: "lymphedema-indentation" },
-    { id: "foslevodopa", name: "Foslevodopa infusion plume", got: 1.1, need: 10, max: 12, unit: " %",
+    { id: "foslevodopa", hyp: "Subcutaneous foslevodopa causes nodules at the infusion site in almost every patient, and no mechanism has been proposed. The hypothesis was that tissue enzymes convert the prodrug near the cannula until free levodopa exceeds its solubility and precipitates.", how: "A steady-state model around the cannula tip with convection, diffusion, enzymatic conversion and absorption, in three tests of increasing realism. The last used saturable enzyme kinetics over 1500 scenarios.", found: "Levodopa exceeded its solubility in 1.1 % of scenarios, against 10 % needed for the mechanism to be plausible. The median local peak was 0.27 mg/mL against a solubility of 5.8 mg/mL.", why: "At the prodrug concentration near the cannula the enzymes run at their maximum rate, so local conversion is far slower than first-order estimates suggest. Precipitation does not explain the nodules.", name: "Foslevodopa infusion plume", got: 1.1, need: 10, max: 12, unit: " %",
       crit: "Levodopa must exceed its solubility in at least 10 % of scenarios for precipitation to explain the nodules.",
       res: "1.1 % of 1500 scenarios; the median local peak is 0.27 mg/mL against 5.8 mg/mL solubility.", dir: "foslevodopa-infusion-plume" },
-    { id: "thermodilution", name: "Thermodilution with TR", got: 12, need: 15, max: 20, unit: " points", inconclusive: true,
+    { id: "thermodilution", hyp: "Thermodilution misreads cardiac output in patients with tricuspid regurgitation, and studies disagree on the direction. Fitting a two-chamber model with backflow to the whole temperature curve could give a corrected value.", how: "Simulated right atrium and ventricle with regurgitant backflow, heat loss, breathing noise and thermistor lag in 150 cases. The monitor's standard integration was compared with the fitted model.", found: "The corrected fit was within ±10 % in every moderate or severe case, against 88 % for the monitor: a gain of 12 points where 15 were required, which is inconclusive.", why: "The model did not contain the error it was meant to fix. With regurgitation the monitor's bias was almost the same as without it, so there was nothing real to correct.", name: "Thermodilution with TR", got: 12, need: 15, max: 20, unit: " points", inconclusive: true,
       crit: "The corrected estimate must beat the monitor by at least 15 points (dies below 5).",
       res: "12 points: inconclusive. The model did not reproduce the clinical bias it was meant to correct, so the idea was dropped.", dir: "thermodilution-tricuspid-regurgitation" },
   ];
@@ -191,7 +191,7 @@
       det.innerHTML = `<h4>${k.name}</h4><p>${k.crit}</p>
         ${window.gaugeHTML(k)}
         <span class="stamp ${k.inconclusive ? "hold" : "fail"}">${k.inconclusive ? "Inconclusive" : "Fail"}</span>
-        <p>${k.res}</p>
+        ${window.storyHTML(k)}
         <p class="gate-links"><a href="#${k.id}">Open this test</a><a href="https://github.com/jguerrerosolis/biomedical-kill-tests/tree/main/${k.dir}">Code and numbers</a></p>`;
       window.runGauges(det);
     }
@@ -322,6 +322,11 @@
   }
 
 
+  function storyHTML(k) {
+    return `<dl class="story"><dt>The idea</dt><dd>${k.hyp}</dd><dt>How it was tested</dt><dd>${k.how}</dd>
+      <dt>What came out</dt><dd>${k.found}</dd><dt>Why it was abandoned</dt><dd>${k.why}</dd></dl>`;
+  }
+  window.storyHTML = storyHTML;
   function gaugeHTML(k) {
     const f = fmt(k), got = 100 * k.got / k.max, need = 100 * k.need / k.max;
     return `<div class="gauge" data-got="${got / 100}"><div class="fill"></div><div class="gap" style="left:${got}%;width:${need - got}%"></div><div class="line" style="left:${need}%"></div></div>
@@ -368,7 +373,7 @@
     $("rep-nav").hidden = i < 0;
     $("rep-pos").textContent = i < 0 ? "" : `${i + 1} / ${seq.length}`;
     giveBack();
-    if (r.kill) { rbody.innerHTML = gaugeHTML(r.kill); runGauges(rbody); }
+    if (r.kill) { rbody.innerHTML = gaugeHTML(r.kill) + storyHTML(r.kill); runGauges(rbody); }
     else if (r.body) { borrow(r.body); if (r.idx !== undefined && window.gateShow) window.gateShow(r.idx); }
     else rbody.innerHTML = `<p class="soon">The write-up and code will be published here.</p>`;
   }
