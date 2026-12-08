@@ -151,7 +151,7 @@
     { id: "radial", name: "Radial-to-central pressure gap", got: 0.053, need: 1, max: 1.2, unit: " mmHg", better: "up",
       crit: "Two cases 10 mmHg apart must give radial waveforms that differ by at least 1 mmHg.",
       res: "They differ by 0.053 mmHg or less, so the gap is not identifiable from the radial wave alone.", dir: "radial-central-pressure-gap" },
-    { id: "catheter", name: "Catheter laterolog rings", got: 94.7, need: 95, max: 100, unit: " %",
+    { id: "catheter", name: "Catheter laterolog rings", got: 94.7, need: 95, max: 100, lo: 80, unit: " %",
       crit: "Detect catheter withdrawal in at least 95 % of simulated cases.",
       res: "94.7 %, and equally spaced rings, the known layout, reached 94.5 %.", dir: "catheter-laterolog-impedance" },
     { id: "bandage", name: "Bandage flexural wave", got: 66.6, need: 95, max: 100, unit: " %",
@@ -191,16 +191,15 @@
       det.innerHTML = `<h4>${k.name}</h4><p>${k.crit}</p>
         ${window.gaugeHTML(k)}
         <span class="stamp ${k.inconclusive ? "hold" : "fail"}">${k.inconclusive ? "Inconclusive" : "Fail"}</span>
-        <p>${k.res} <a href="https://github.com/jguerrerosolis/biomedical-kill-tests/tree/main/${k.dir}">Code and numbers</a></p>`;
+        <p>${k.res}</p>
+        <p class="gate-links"><a href="#${k.id}">Open this test</a><a href="https://github.com/jguerrerosolis/biomedical-kill-tests/tree/main/${k.dir}">Code and numbers</a></p>`;
       window.runGauges(det);
     }
     window.gateShow = show;
   })();
 
   // ---------- reports ----------
-  // Pages below the root (plain/) set data-base="../" so asset paths still resolve.
-  const BASE = document.documentElement.dataset.base || "";
-  const P = BASE + "assets/prints/", GH = "https://github.com/jguerrerosolis/", KT = GH + "biomedical-kill-tests/tree/main/";
+  const GH = "https://github.com/jguerrerosolis/", KT = GH + "biomedical-kill-tests/tree/main/";
   const fmt = k => v => v.toFixed(k.fmt ?? (v < 1 ? 3 : 1)) + k.unit;
   const REPORTS = {
     st: { no: "R-01", cat: "project", topic: "ECG standards", title: "IEC 60601-2-25 ST fidelity",
@@ -208,7 +207,7 @@
       crit: "A filter that passes the impulse test must keep a +200 µV ST elevation above 100 µV.",
       meas: "About half hidden", measSub: "by a beat-gated filter that passes", stamp: ["review", "Under review"],
       sum: "Every electrocardiograph filter has to pass the impulse test of IEC 60601-2-25. Passing it does not guarantee that an ST elevation survives the filter.",
-      print: P + "st-fidelity.png", code: GH + "iec-60601-2-25-st-fidelity", body: "st" },
+      code: GH + "iec-60601-2-25-st-fidelity", body: "st" },
     impulse: { no: "IEC", cat: "project", topic: "Reference test", title: "The impulse test itself",
       dut: "First-order high-pass filter", ref: "IEC 60601-2-25: 3 mV pulse, 100 ms",
       crit: "Offset at most 0.1 mV and slope at most 0.30 mV/s after the pulse.",
@@ -216,53 +215,118 @@
       code: GH + "iec-60601-2-25-st-fidelity", body: "impulse", hidden: true },
     overload: { no: "R-02", cat: "project", topic: "Front-end circuits", title: "ECG front-end overload recovery",
       dut: "3.3 V single-supply ECG front-end", ref: "Recovery after an overload pulse",
-      crit: "Not yet public.", meas: "Not yet public", stamp: ["prep", "In preparation"], print: P + "ecg-overload.png",
+      crit: "Not yet public.", meas: "Not yet public", stamp: ["prep", "In preparation"],
       sum: "How long a 3.3 V ECG front-end takes to recover after an overload pulse. Closed-form bounds checked against LTspice, an adversarial search and MIT-BIH." },
     microwave: { no: "R-03", cat: "project", topic: "Microwave sensing", title: "Microwave sensing of muscle compression",
       dut: "Antenna under a lying patient", ref: "Finite elements, openEMS, Cramér-Rao bounds",
-      crit: "Not yet public.", meas: "Not yet public", stamp: ["prep", "In preparation"], print: P + "microwave.png",
+      crit: "Not yet public.", meas: "Not yet public", stamp: ["prep", "In preparation"],
       sum: "Can an antenna under a lying patient sense compression of deep muscle? Finite elements, openEMS simulations and Cramér-Rao bounds on what the reflected signal can tell." },
-    "kill-tests": { no: "KT", cat: "kill", topic: "Kill tests", title: "Ten kill tests", dut: "Ten device ideas", ref: "biomedical-kill-tests",
+    "kill-tests": { no: "KT", cat: "kill", topic: "Collection", title: "Ten kill tests", dut: "Ten device ideas", ref: "biomedical-kill-tests",
       crit: "Each idea had its own pass line, written before the first calculation.",
-      stamp: ["fail", "10 of 10 abandoned"], sum: "Ten device ideas, each with a pass line written before the first calculation. None of them reached it.",
-      print: P + "kill-tests.png", code: GH + "biomedical-kill-tests", body: "kill-tests", idx: 1, hidden: true },
+      meas: "0 of 10", measSub: "reached its pass line", stamp: ["fail", "All abandoned"], sum: "Ten device ideas, each with a pass line written before the first calculation. None of them reached it.",
+      code: GH + "biomedical-kill-tests", body: "kill-tests", idx: 0, members: KILLS.map(k => k.id) },
   };
-  const OWN_PRINT = { bandage: "bandage.png", catheter: "catheter.png" };
   KILLS.forEach((k, i) => {
     const f = fmt(k);
     REPORTS[k.id] = { no: "KT-" + String(i + 1).padStart(2, "0"), cat: "kill", topic: "Kill test", title: k.name,
       dut: "Device idea, modelled", ref: "biomedical-kill-tests / " + k.dir,
       crit: k.crit, meas: f(k.got), measSub: "needed " + f(k.need), stamp: k.inconclusive ? ["hold", "Inconclusive"] : ["fail", "Fail"],
-      sum: k.res, print: OWN_PRINT[k.id] ? P + OWN_PRINT[k.id] : null, code: KT + k.dir, kill: k };
+      sum: k.res, code: KT + k.dir, kill: k, parent: "kill-tests" };
   });
-  const ORDER = Object.keys(REPORTS).filter(k => !REPORTS[k].hidden);
+  // The shelf holds the projects and the collection; a kill test steps only through its collection.
+  const ORDER = Object.keys(REPORTS).filter(k => !REPORTS[k].hidden && !REPORTS[k].parent);
+  const seqOf = key => REPORTS[key].parent ? REPORTS[REPORTS[key].parent].members : ORDER;
 
-  // A print for entries without one: the result drawn on ECG paper, measured against the pass line.
+  // Card art, drawn for the square card instead of cropping a figure. Kill tests are a panel meter
+  // reading the result against the pass line; projects are a trace on ECG paper.
   const artCache = {};
-  function art(key) {
-    const r = REPORTS[key];
-    if (r.print) return r.print;
-    if (artCache[key]) return artCache[key];
-    const cv = document.createElement("canvas"); cv.width = cv.height = 640;
-    const ctx = cv.getContext("2d");
-    ecgGrid(ctx, 640, 640, 16);
-    ctx.font = "600 30px 'Barlow Semi Condensed', sans-serif"; ctx.fillStyle = C.ink;
-    ctx.fillText(r.no, 40, 64);
-    if (r.kill) {
-      const k = r.kill, f = fmt(k), base = 560, top = 120, Y = v => base - v / k.max * (base - top);
-      const x0 = 120, bw = 220;
-      ctx.fillStyle = C.ink; ctx.fillRect(x0, Y(k.got), bw, base - Y(k.got));
-      ctx.save(); ctx.beginPath(); ctx.rect(x0, Y(k.need), bw, Y(k.got) - Y(k.need)); ctx.clip();
-      ctx.strokeStyle = C.accent; ctx.lineWidth = 4;
-      for (let s = -bw; s < 700; s += 14) { ctx.beginPath(); ctx.moveTo(x0 + s, Y(k.need) + 400); ctx.lineTo(x0 + s + 400, Y(k.need)); ctx.stroke(); }
-      ctx.restore();
-      ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.setLineDash([14, 10]);
-      ctx.beginPath(); ctx.moveTo(60, Y(k.need)); ctx.lineTo(600, Y(k.need)); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = C.ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(60, base); ctx.lineTo(600, base); ctx.stroke();
-      ctx.font = "500 26px 'Barlow Semi Condensed', sans-serif";
-      ctx.fillText("pass line " + f(k.need), 60, Y(k.need) - 14);
-      const lab = "measured " + f(k.got);
-      ctx.fillText(lab, Math.min(x0 + bw + 18, 620 - ctx.measureText(lab).width), Math.min(base - 14, Math.max(Y(k.got) + 26, Y(k.need) + 50)));
+  const LBL = "'Barlow Semi Condensed', sans-serif", SER = "'STIX Two Text', Georgia, serif";
+  function plate(ctx, W, code) {
+    ctx.fillStyle = "#f6f2e7"; ctx.fillRect(0, 0, W, W);
+    for (let n = 0; n < 9000; n++) { ctx.fillStyle = `rgba(80,60,30,${Math.random() * 0.05})`; ctx.fillRect(Math.random() * W, Math.random() * W, 1.5, 1.5); }
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(28, 28, W - 56, W - 56);
+    ctx.lineWidth = 1; ctx.strokeRect(36, 36, W - 72, W - 72);
+    ctx.fillStyle = C.ink; ctx.font = `600 46px ${LBL}`; ctx.textAlign = "left"; ctx.fillText(code, 64, 104);
+  }
+  function meter(ctx, W, r) {
+    const k = r.kill, f = fmt(k), cx = W / 2, cy = 560, R = 320, lo = k.lo ?? 0;
+    const a0 = Math.PI * (1 + 1 / 9), a1 = Math.PI * (2 - 1 / 9), A = v => a0 + (a1 - a0) * Math.min(1, Math.max(0, (v - lo) / (k.max - lo)));
+    const P = (a, rad) => [cx + Math.cos(a) * rad, cy + Math.sin(a) * rad];
+    // fail band up to the pass line, hatched; pass band beyond it
+    ctx.lineCap = "butt";
+    ctx.strokeStyle = "rgba(184,50,43,0.85)"; ctx.lineWidth = 22; ctx.beginPath(); ctx.arc(cx, cy, R - 11, a0, A(k.need)); ctx.stroke();
+    ctx.strokeStyle = C.ok; ctx.lineWidth = 22; ctx.beginPath(); ctx.arc(cx, cy, R - 11, A(k.need), a1); ctx.stroke();
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R, a0, a1); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, R - 22, a0, a1); ctx.stroke();
+    // ticks and numbers
+    const span = k.max - lo, step = span <= 1.2 ? 0.2 : span <= 12 ? 2 : span <= 20 ? 4 : 20;
+    ctx.fillStyle = C.ink; ctx.font = `500 34px ${LBL}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (let i = 0; lo + i * step / 4 <= k.max + 1e-9; i++) {
+      const v = lo + i * step / 4, a = A(v), major = i % 4 === 0, [x1, y1] = P(a, R), [x2, y2] = P(a, R + (major ? 24 : 12));
+      ctx.lineWidth = major ? 3 : 1.5; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      if (major) { const [tx, ty] = P(a, R + 52); ctx.fillText(+v.toFixed(2) + "", tx, ty); }
+    }
+    // the pass line, written before the calculation
+    const [p1x, p1y] = P(A(k.need), R - 40), [p2x, p2y] = P(A(k.need), R + 26);
+    ctx.setLineDash([8, 6]); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(p1x, p1y); ctx.lineTo(p2x, p2y); ctx.stroke(); ctx.setLineDash([]);
+    const [lx, ly] = P(A(k.need), R - 70);
+    ctx.font = `600 30px ${LBL}`; ctx.fillText("PASS", lx, ly);
+    // needle with a soft shadow, then the pivot
+    const [nx, ny] = P(A(k.got), R - 30);
+    ctx.save(); ctx.translate(5, 7); ctx.strokeStyle = "rgba(0,0,0,0.18)"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(nx, ny); ctx.stroke(); ctx.restore();
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(nx, ny); ctx.stroke();
+    ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(cx, cy, 20, 0, 7); ctx.fill();
+    ctx.fillStyle = "#c9c2ad"; ctx.beginPath(); ctx.arc(cx, cy, 7, 0, 7); ctx.fill();
+    // the reading
+    ctx.fillStyle = C.ink; ctx.textBaseline = "alphabetic";
+    ctx.font = `500 104px ${SER}`; ctx.fillText(k.unit ? f(k.got) : "AUC " + f(k.got), cx, 688);
+    ctx.font = `500 38px ${LBL}`; ctx.fillStyle = "#475366"; ctx.fillText("needed " + f(k.need), cx, 742);
+    ctx.textAlign = "left";
+  }
+  // A synthetic beat: P, QRS, ST level st (mV), T. t in seconds from the beat start.
+  const beat = (t, st) => {
+    const g = (c, w, a) => a * Math.exp(-(((t - c) / w) ** 2));
+    let v = g(0.1, 0.03, 0.15) + g(0.22, 0.01, -0.12) + g(0.25, 0.012, 1.2) + g(0.28, 0.012, -0.3) + g(0.48, 0.06, 0.35);
+    if (t > 0.3 && t < 0.42) v += st; else if (t >= 0.42 && t < 0.5) v += st * (0.5 - t) / 0.08; else if (t > 0.28 && t <= 0.3) v += st * (t - 0.28) / 0.02;
+    return v;
+  };
+  function trace(ctx, W, key) {
+    ctx.fillStyle = C.ink; ctx.font = `600 46px ${LBL}`; ctx.textAlign = "left";
+    ctx.fillText(REPORTS[key].no, 48, 92);
+    ctx.font = `500 38px ${LBL}`;
+    if (key === "st") {
+      const X = t => 40 + t * 480, Y = v => 470 - v * 200, T = 0.8;
+      const line = (st, col, wdt, dash) => {
+        ctx.strokeStyle = col; ctx.lineWidth = wdt; ctx.setLineDash(dash || []); ctx.beginPath();
+        for (let i = 0; i <= 1500; i++) { const t = i / 1000, v = beat(t % T, st); i ? ctx.lineTo(X(t), Y(v)) : ctx.moveTo(X(t), Y(v)); }
+        ctx.stroke(); ctx.setLineDash([]);
+      };
+      ctx.fillStyle = "rgba(184,50,43,0.12)"; ctx.fillRect(X(0.3), Y(0.2), X(0.42) - X(0.3), Y(0.07) - Y(0.2));
+      ctx.fillRect(X(1.1), Y(0.2), X(1.22) - X(1.1), Y(0.07) - Y(0.2));
+      line(0.2, "rgba(20,33,58,0.45)", 3, [10, 7]); line(0.07, C.accent, 4.5);
+      ctx.fillStyle = C.ink; ctx.fillText("+200 µV elevation", 300, 170);
+      ctx.fillStyle = C.accent; ctx.fillText("after a filter that passes", 300, 640);
+      ctx.fillStyle = C.ink;
+    } else if (key === "overload") {
+      const X = t => 40 + t * 240, rail = 210, Y = v => 520 - v * 160;
+      ctx.strokeStyle = C.ink; ctx.setLineDash([12, 8]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(40, rail); ctx.lineTo(760, rail); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillText("supply rail", 560, rail - 16);
+      ctx.strokeStyle = C.accent; ctx.lineWidth = 4.5; ctx.beginPath();
+      for (let i = 0; i <= 3000; i++) {
+        const t = i / 1000; let v = beat(t % 0.8, 0) * 0.9;
+        if (t > 0.9) v += 4 * Math.exp(-(t - 0.9) / 0.45) * (t < 0.95 ? (t - 0.9) / 0.05 : 1);
+        const y = Math.max(rail, Y(v)); i ? ctx.lineTo(X(t), y) : ctx.moveTo(X(t), y);
+      }
+      ctx.stroke();
+      ctx.fillText("overload", X(0.7), rail - 16);
+      ctx.fillText("recovery", X(1.5), Y(1.6) - 20);
+    } else if (key === "microwave") {
+      const cx = 400, cy = 400;
+      for (let i = 9; i >= 1; i--) { ctx.strokeStyle = `rgba(184,50,43,${0.08 + i * 0.05})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, 700, 60 + i * 52, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke(); }
+      const layer = (rx, ry, fill, stroke) => { ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.fill(); ctx.stroke(); };
+      layer(250, 190, "rgba(233,198,70,0.25)", C.ink); layer(225, 168, "rgba(184,50,43,0.18)", C.ink); layer(60, 50, "#f6f2e7", C.ink);
+      ctx.fillStyle = C.ink; ctx.fillRect(250, 690, 300, 14);
+      ctx.textAlign = "center"; ctx.fillText("antenna", 400, 755); ctx.fillText("muscle", 400, 300); ctx.fillText("fat", 640, 210); ctx.textAlign = "left";
     } else {
       const X = t => 60 + t / 2 * 520, Yv = v => 470 - v * 110;
       ctx.strokeStyle = C.ink; ctx.globalAlpha = 0.35; ctx.lineWidth = 3; ctx.beginPath();
@@ -272,11 +336,34 @@
       for (let i = 0; i <= 400; i++) { const t = i / 200, s = t - 0.2; let y = 0; if (s >= 0 && s < 0.1) y = 3 * Math.exp(-s / tau); else if (s >= 0.1) y = 3 * (Math.exp(-s / tau) - Math.exp(-(s - 0.1) / tau)); i ? ctx.lineTo(X(t), Yv(y)) : ctx.moveTo(X(t), Yv(y)); }
       ctx.stroke();
     }
+  }
+  function rack(ctx, W) {
+    const x0 = 210, x1 = 720, top = 136, rowH = 50;
+    ctx.textBaseline = "middle";
+    KILLS.forEach((k, i) => {
+      const y = top + i * rowH + rowH / 2, lo = k.lo ?? 0, X = v => x0 + (x1 - x0) * Math.min(1, (v - lo) / (k.max - lo));
+      ctx.fillStyle = C.ink; ctx.font = `500 30px ${LBL}`; ctx.textAlign = "left"; ctx.fillText("KT-" + String(i + 1).padStart(2, "0"), 64, y);
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.strokeRect(x0, y - 12, x1 - x0, 24);
+      ctx.fillStyle = C.ink; ctx.fillRect(x0, y - 12, X(k.got) - x0, 24);
+      ctx.strokeStyle = C.accent; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(X(k.need), y - 20); ctx.lineTo(X(k.need), y + 20); ctx.stroke();
+    });
+    ctx.textBaseline = "alphabetic"; ctx.textAlign = "center";
+    ctx.fillStyle = C.ink; ctx.font = `500 52px ${SER}`; ctx.fillText("0 of 10 passed", W / 2, 718);
+    ctx.fillStyle = "#475366"; ctx.font = `500 32px ${LBL}`; ctx.fillText("red tick: pass line fixed in advance", W / 2, 756);
+    ctx.textAlign = "left";
+  }
+  function art(key) {
+    if (artCache[key]) return artCache[key];
+    const r = REPORTS[key], W = 800, cv = document.createElement("canvas"); cv.width = cv.height = W;
+    const ctx = cv.getContext("2d");
+    if (r.kill) { plate(ctx, W, r.no); meter(ctx, W, r); }
+    else if (r.members) { plate(ctx, W, "KT-01 to KT-10"); rack(ctx, W); }
+    else { ecgGrid(ctx, W, W, 16); trace(ctx, W, key); }
     return (artCache[key] = cv.toDataURL("image/png"));
   }
   // Prints drawn before the label font arrived would keep a fallback face: redraw them once it loads.
   const ART_FONT = "500 26px 'Barlow Semi Condensed'";
-  if (!document.fonts.check(ART_FONT)) Promise.all([document.fonts.load(ART_FONT), document.fonts.load("600 30px 'Barlow Semi Condensed'")]).then(() => {
+  if (!document.fonts.check(ART_FONT) || !document.fonts.check("500 96px 'STIX Two Text'")) Promise.all([document.fonts.load(ART_FONT), document.fonts.load("600 30px 'Barlow Semi Condensed'"), document.fonts.load("500 96px 'STIX Two Text'")]).then(() => {
     for (const k in artCache) delete artCache[k];
     document.querySelectorAll("img[data-art]").forEach(img => { img.src = art(img.dataset.art); });
   });
@@ -309,7 +396,11 @@
   const stampHTML = st => `<span class="stamp ${st[0]}">${st[1]}</span>`;
   function fill(key) {
     const r = REPORTS[key];
-    $("rep-cat").textContent = r.no + " · " + r.topic;
+    const cat = $("rep-cat");
+    if (r.parent) {
+      cat.innerHTML = `<button type="button" class="rd-up">${REPORTS[r.parent].title}</button> · ${r.no}`;
+      cat.querySelector("button").addEventListener("click", () => window.openReport(r.parent, "replace"));
+    } else cat.textContent = r.no + " · " + r.topic;
     $("report-title").textContent = r.title;
     $("rep-fig").src = art(key); $("rep-fig").dataset.art = key;
     $("rep-sum").textContent = r.sum || "";
@@ -319,9 +410,9 @@
     $("rep-crit").textContent = r.crit;
     $("rep-res").textContent = r.meas ? r.meas + (r.measSub ? ", " + r.measSub : "") : "Run the test below.";
     $("rep-verdict").innerHTML = stampHTML(r.stamp);
-    const i = ORDER.indexOf(key);
+    const seq = seqOf(key), i = seq.indexOf(key);
     $("rep-nav").hidden = i < 0;
-    $("rep-pos").textContent = i < 0 ? "" : `${i + 1} / ${ORDER.length}`;
+    $("rep-pos").textContent = i < 0 ? "" : `${i + 1} / ${seq.length}`;
     giveBack();
     if (r.kill) { rbody.innerHTML = gaugeHTML(r.kill); runGauges(rbody); }
     else if (r.body) { borrow(r.body); if (r.idx !== undefined && window.gateShow) window.gateShow(r.idx); }
@@ -338,7 +429,7 @@
     if (push === "replace") history.replaceState({ report: key }, "", "#" + key);
     else if (push && location.hash !== "#" + key) history.pushState({ report: key }, "", "#" + key);
   };
-  const step = d => { const i = ORDER.indexOf(current); if (i >= 0) window.openReport(ORDER[(i + d + ORDER.length) % ORDER.length], "replace"); };
+  const step = d => { if (!current) return; const seq = seqOf(current), i = seq.indexOf(current); if (i >= 0) window.openReport(seq[(i + d + seq.length) % seq.length], "replace"); };
   $("rep-prev").addEventListener("click", () => step(-1));
   $("rep-next").addEventListener("click", () => step(1));
   reader.addEventListener("keydown", e => {
@@ -366,9 +457,9 @@
     const track = $("shelf-track"); if (!track) return;
     ORDER.forEach((key, i) => {
       const r = REPORTS[key], b = document.createElement("button");
-      b.type = "button"; b.className = "card";
+      b.type = "button"; b.className = r.members ? "card collection" : "card";
       b.innerHTML = `<span class="card-art"><img src="${art(key)}" data-art="${key}" alt="" loading="lazy">${stampHTML(r.stamp)}</span>
-        <span class="card-label"><small>${r.topic} · ${String(i + 1).padStart(2, "0")}/${ORDER.length}</small><b>${r.title}</b></span>`;
+        <span class="card-label"><small>${r.members ? `Collection of ${r.members.length}` : r.topic} · ${String(i + 1).padStart(2, "0")}/${String(ORDER.length).padStart(2, "0")}</small><b>${r.title}</b></span>`;
       b.addEventListener("click", () => window.openReport(key));
       track.appendChild(b);
     });
@@ -381,8 +472,9 @@
     const body = $("reg-body"); if (!body) return;
     const q = $("reg-search"), tabs = [...document.querySelectorAll("#reg-tabs button")], empty = $("reg-empty");
     let cat = "all";
-    ORDER.forEach(key => {
+    ORDER.flatMap(key => [key, ...(REPORTS[key].members || [])]).forEach(key => {
       const r = REPORTS[key], tr = document.createElement("tr");
+      if (r.parent) tr.className = "sub"; else if (r.members) tr.className = "group";
       tr.dataset.c = r.cat; tr.dataset.s = [r.no, r.title, r.crit, r.meas, r.stamp[1]].join(" ").toLowerCase();
       tr.innerHTML = `<td class="no">${r.no}</td>
         <td class="entry"><button type="button">${r.title}</button>${r.cat === "project" ? `<small>${r.dut}</small>` : ""}</td>

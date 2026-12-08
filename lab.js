@@ -222,20 +222,44 @@ const plaster = canvasTex(512, 512, (ctx, w, h) => {
   const wall = mesh(new THREE.PlaneGeometry(14, 7), mat(0xffffff, { map: plaster, bumpMap: dataTex(plaster), bumpScale: 0.4, roughness: 0.95 }), 0, 1.6, -1.06);
   wall.castShadow = false;
   scene.add(wall);
-  const tiles = canvasTex(512, 256, (ctx, w, h) => {
-    ctx.fillStyle = "#26302b"; ctx.fillRect(0, 0, w, h);
-    const tw = 64, th = 32;
-    for (let r = 0; r < h / th; r++) for (let c = -1; c < w / tw + 1; c++) {
-      const x = c * tw + (r % 2) * tw / 2, y = r * th, v = 0.9 + rand() * 0.16;
-      const g = ctx.createLinearGradient(0, y, 0, y + th);
-      g.addColorStop(0, `rgb(${120 * v},${150 * v},${132 * v})`); g.addColorStop(0.15, `rgb(${86 * v},${112 * v},${98 * v})`); g.addColorStop(1, `rgb(${70 * v},${92 * v},${80 * v})`);
-      ctx.fillStyle = g; ctx.fillRect(x + 2, y + 2, tw - 4, th - 4);
+  // Hand-glazed square tiles, 100 mm, laid in a straight grid in whole rows, with pale grout. The colour map and the
+  // relief map share one layout so the bevels catch the light where the glaze rolls over the edge.
+  const COLS = 8, ROWS = 6, TW = 96, TH = 96, G = 2.5;
+  const layout = [];
+  for (let r = 0; r < ROWS; r++) for (let c = -1; c <= COLS; c++) layout.push({ x: c * TW, y: r * TH, v: rand(), h: rand(), k: rand() });
+  const rr = (ctx, x, y, w, h, q) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, q); };
+  const tiles = canvasTex(COLS * TW, ROWS * TH, (ctx, w, h) => {
+    ctx.fillStyle = "#c4c7bc"; ctx.fillRect(0, 0, w, h);
+    for (let n = 0; n < 4000; n++) { ctx.fillStyle = `rgba(60,60,50,${rand() * 0.25})`; ctx.fillRect(rand() * w, rand() * h, 1, 1); }
+    for (const t of layout) {
+      const x = t.x + G, y = t.y + G, tw = TW - 2 * G, th = TH - 2 * G;
+      const L = 0.94 + t.v * 0.1, hue = (t.h - 0.5) * 10;
+      const base = (a) => `hsl(${150 + hue}, ${16 + t.k * 6}%, ${a * L}%)`;
+      const g = ctx.createLinearGradient(x, y, x + tw * 0.4, y + th);
+      g.addColorStop(0, base(60)); g.addColorStop(0.5, base(55)); g.addColorStop(1, base(51));
+      ctx.fillStyle = g; rr(ctx, x, y, tw, th, 7); ctx.fill();
+      // glaze pooled thicker towards the middle, thinner and paler on the rolled edge
+      ctx.save(); rr(ctx, x, y, tw, th, 7); ctx.clip();
+      ctx.strokeStyle = base(70); ctx.globalAlpha = 0.5; ctx.lineWidth = 5; rr(ctx, x, y, tw, th, 7); ctx.stroke();
+      ctx.globalAlpha = 0.08; ctx.fillStyle = "#fff";
+      ctx.beginPath(); ctx.ellipse(x + tw * (0.3 + t.k * 0.3), y + th * 0.35, tw * 0.35, th * 0.18, -0.1, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1;
+      for (let n = 0; n < 18; n++) { ctx.fillStyle = `rgba(20,40,30,${0.08 + rand() * 0.12})`; ctx.beginPath(); ctx.arc(x + rand() * tw, y + rand() * th, 0.6 + rand() * 1.2, 0, 7); ctx.fill(); }
+      ctx.restore();
     }
-  }, [6, 2]);
-  const tw = mesh(new THREE.BoxGeometry(5.2, 0.62, 0.02), mat(0xffffff, { map: tiles, bumpMap: dataTex(tiles), bumpScale: 1.2, roughness: 0.22 }), 0, 0.31, -1.05);
-  tw.material.map.repeat.set(4.5, 1.25); tw.material.bumpMap.repeat.set(4.5, 1.25);
+  }, [1, 1]);
+  const relief = canvasTex(COLS * TW, ROWS * TH, (ctx, w, h) => {
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, w, h);
+    ctx.filter = "blur(2.5px)";
+    for (const t of layout) { ctx.fillStyle = "#fff"; rr(ctx, t.x + G + 1, t.y + G + 1, TW - 2 * G - 2, TH - 2 * G - 2, 8); ctx.fill(); }
+    ctx.filter = "none";
+  }, [1, 1]);
+  relief.colorSpace = THREE.NoColorSpace;
+  const WALL_W = 5.2, WALL_H = 0.6, rep = [WALL_W / 0.1 / COLS, WALL_H / 0.1 / ROWS];
+  tiles.repeat.set(...rep); relief.repeat.set(...rep);
+  const tw = mesh(new THREE.BoxGeometry(WALL_W, WALL_H, 0.02), mat(0xffffff, { map: tiles, bumpMap: relief, bumpScale: 1, roughness: 0.25 }), 0, WALL_H / 2, -1.05);
   scene.add(tw);
-  scene.add(mesh(new THREE.BoxGeometry(5.2, 0.03, 0.04), mat(0x2b3530, { roughness: 0.3 }), 0, 0.63, -1.04));
+  scene.add(mesh(new THREE.BoxGeometry(5.2, 0.03, 0.04), mat(0x2b3530, { roughness: 0.3 }), 0, 0.615, -1.04));
 }
 
 // Bench: thick oak top with a rounded front edge, painted steel drawer cabinet underneath.
