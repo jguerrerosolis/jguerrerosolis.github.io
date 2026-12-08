@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Javier Guerrero Solís · Biomedical engineering research</title>
+  <meta name="description" content="Independent research in biomedical engineering: ECG standards, front-end design and open clinical data.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="wrap">
+    <h1>Javier Guerrero Solís</h1>
+    <p class="lede">Biomedical engineer and independent researcher in Málaga, Spain. I check what medical-device
+      standards and design rules actually guarantee, using proofs, circuit simulation and open clinical data.</p>
+    <nav>
+      <a href="https://github.com/jguerrerosolis">GitHub</a>
+      <a href="https://orcid.org/0009-0003-9755-0120">ORCID</a>
+      <a href="mailto:j.guerrerosolis.research@gmail.com">Email</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section id="featured">
+      <h2>Featured</h2>
+      <article class="card featured">
+        <img src="assets/st-impulse-map.png"
+             alt="Measured ST level of a +200 microvolt elevation after a beat-gated median filter, by heart rate and ST-T duration. The elevation is erased at heart rates up to 40 to 90 beats per minute, depending on the ST-T duration.">
+        <div class="body">
+          <h3><a href="https://github.com/jguerrerosolis/iec-60601-2-25-st-fidelity">iec-60601-2-25-st-fidelity</a></h3>
+          <p>IEC 60601-2-25 says that an electrocardiograph passing its impulse test reproduces the ST segment
+            adequately. That holds for linear filters with a monotone kernel, and the project gives the exact bound:
+            about 0.1 mV times the net QRS area over the area of the test pulse. A filter that acts only on detected
+            beats passes the same test whatever it does to the ECG. On PTB-XL records with a known ST level, a
+            beat-gated median filter hid 47.7&nbsp;% of +200&nbsp;µV elevations.</p>
+          <p class="meta">Proofs · synthetic tests · 600 PTB-XL records · one script reproduces everything</p>
+          <p class="links">
+            <a href="https://doi.org/10.5281/zenodo.24720864">Code on Zenodo (doi:10.5281/zenodo.24720864)</a>
+            <span class="tag">Under review</span>
+          </p>
+        </div>
+      </article>
+    </section>
+
+    <section id="other">
+      <h2>Other work</h2>
+      <ul class="list">
+        <li>
+          <h3><a href="https://github.com/jguerrerosolis/biomedical-kill-tests">biomedical-kill-tests</a></h3>
+          <p>Ten device ideas run against a kill criterion written before the analysis, each with its script, its
+            numbers and the reason it failed: a catheter borrowed from well logging, a bandage read by its wave speed,
+            an incubator used as a scale, among others.</p>
+        </li>
+        <li>
+          <h3>ecg-overload-recovery <span class="tag soon">Coming soon</span></h3>
+          <p>Recovery time of a 3.3 V ECG front-end after an overload pulse, with closed-form bounds checked against
+            LTspice, an adversarial search and MIT-BIH. The usual τ·ln(V/V<sub>tol</sub>) rule does not bound it in
+            either direction.</p>
+        </li>
+        <li>
+          <h3>microwave-muscle-compression <span class="tag soon">Coming soon</span></h3>
+          <p>Whether a microwave antenna under a lying patient can sense compression of deep muscle, studied with
+            finite elements, openEMS and Cramér-Rao bounds.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="method">
+      <h2>How I work</h2>
+      <p>Each idea starts from a physical limitation with numbers attached. Before touching data I write down what
+        result would kill it, then run the cheapest test that could. Ideas that survive get proofs, simulations and
+        open data; the ones that do not are written up with the same care, together with the numbers that killed
+        them.</p>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p>© 2026 Javier Guerrero Solís</p>
+  </footer>
+</body>
+</html>
