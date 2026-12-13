@@ -294,7 +294,7 @@
       crit: "Every minute of a temp basal must be counted in insulin on board.",
       meas: "Last chunk dropped", measSub: "real IOB up to 0.40 U above max_iob in the replay", stamp: ["fail", "Bug confirmed"],
       sum: "oref0, the open-source algorithm behind OpenAPS, drops the last chunk of a long temp basal from insulin on board when a basal change falls in the chunk before it. A Lean 4 model gives the exact condition, and a closed-loop replay of the real code shows SMBs that pass max_iob.",
-      code: GH + "oref0-iob-split-bug", body: "oref0" },
+      code: GH + "oref0-bugs", body: "oref0" },
     "kill-tests": { no: "KT", cat: "kill", topic: "Collection", title: "Ten kill tests", dut: "Ten device ideas", ref: "biomedical-kill-tests",
       crit: "Each idea had its own pass line, written before the first calculation.",
       meas: "0 of 10", measSub: "reached its pass line", stamp: ["fail", "All abandoned"], sum: "Ten device ideas, each with a pass line written before the first calculation. None of them reached it.",
