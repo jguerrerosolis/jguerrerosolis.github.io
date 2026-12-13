@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../style.css?v=20261208e">
-  <script defer src="../bench.js?v=20261208e"></script>
+  <link rel="stylesheet" href="../style.css?v=20261213a">
+  <script defer src="../bench.js?v=20261213a"></script>
 </head>
 <body class="plain">
   <a class="skip" href="#shelf">Skip to the reports</a>
@@ -35,7 +35,7 @@
       <div class="hero-body">
         <p>I'm a biomedical engineer in Málaga. I take a device idea or a clause of a standard, write down the number
           that would kill it, and run the cheapest test that could. The results are published whichever way they go.</p>
-        <p>One paper is under review. Ten device ideas were tested and abandoned. I'm open to clinical partners.</p>
+        <p>One paper is under review. One bug in an open-source insulin algorithm is documented with proofs and a fix. Ten device ideas were tested and abandoned. I'm open to clinical partners.</p>
         <p class="hero-links"><a href="../">Open the bench</a><a href="#about">How I work</a></p>
       </div>
     </section>
@@ -44,7 +44,7 @@
       <div class="shelf-head">
         <div>
           <h2 id="shelf-title">Test reports</h2>
-          <p>Three projects and one collection of ten kill tests. Pick one to read the report and run the test.</p>
+          <p>Four projects and one collection of ten kill tests. Pick one to read the report and run the test.</p>
         </div>
       </div>
       <div class="shelf-track" id="shelf-track"></div>
@@ -102,6 +102,7 @@
       <li><a href="https://github.com/jguerrerosolis">github.com/jguerrerosolis</a></li>
       <li><a href="https://orcid.org/0009-0003-9755-0120">ORCID 0009-0003-9755-0120</a></li>
       <li><a href="https://github.com/jguerrerosolis/iec-60601-2-25-st-fidelity">ST fidelity code</a></li>
+      <li><a href="https://github.com/jguerrerosolis/oref0-iob-split-bug">oref0 IOB bug code</a></li>
       <li><a href="https://github.com/jguerrerosolis/biomedical-kill-tests">Kill-test collection</a></li>
     </ul>
     <p class="fine">© 2026 Javier Guerrero Solís · Málaga</p>
@@ -135,6 +136,26 @@
         </div>
       </div>
       <p class="verdict" id="st-verdict" aria-live="polite"></p>
+    </article>
+
+    <article class="exp" id="oref0">
+      <h3>Drop a chunk of a temp basal</h3>
+      <p>oref0 cuts a temp basal into 30-minute chunks and splits each chunk at the basal schedule changes. The shipped
+        code keeps one flag for the whole pass, so once one chunk has been split, any later chunk that needs no split is
+        dropped from insulin on board. Change the length of the temp and the time of the basal change.</p>
+      <canvas id="oref-canvas" width="880" height="300"></canvas>
+      <div class="controls">
+        <label class="slider">Temp basal from 11:10, <b id="oref-dur-v">90</b> min
+          <input type="range" id="oref-dur" min="35" max="180" step="5" value="90"></label>
+        <label class="slider">Basal change at <b id="oref-chg-v">12:00</b>
+          <input type="range" id="oref-chg" min="1" max="89" value="50"></label>
+      </div>
+      <p class="verdict" id="oref-verdict" aria-live="polite"></p>
+      <p>With one basal change inside the temp, the last chunk is lost exactly when the change falls inside the
+        second-to-last chunk. In a closed-loop replay of the real code with SMB, a user temp of more than 30 minutes
+        with the loop paused led to SMBs that oref0 counted as within max_iob, and real insulin on board ended up to
+        0.40 U above it in cases that started below the limit. With the fixed code this cannot happen. The replay uses
+        a synthetic glucose trace and says nothing about glucose outcomes.</p>
     </article>
 
     <article class="exp" id="kill-tests">

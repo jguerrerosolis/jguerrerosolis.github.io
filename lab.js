@@ -585,6 +585,34 @@ const monTex = canvasTex(640, 380, () => {});
   hotspot(g, "microwave", "Horn antenna · microwave compression");
 }
 
+// Insulin pump with its tubing -> oref0 IOB bug
+{
+  const g = new THREE.Group();
+  const shell = rbox(0.1, 0.16, 0.035, 0.012, enamel(0x6f7f86));
+  shell.position.y = 0.08;
+  const scrTex = canvasTex(256, 160, (ctx, w, h) => {
+    ctx.fillStyle = "#0f1a1c"; ctx.fillRect(0, 0, w, h);
+    ctx.font = `600 34px ${FONT}`; ctx.fillStyle = "#bfe9ff"; ctx.fillText("IOB 0.87 U", 18, 54);
+    ctx.font = `500 26px ${FONT}`; ctx.fillStyle = "#ff9a8a"; ctx.fillText("real 2.04 U", 18, 96);
+    ctx.fillStyle = "#8fb3c0"; ctx.fillText("TEMP 3.0 U/h", 18, 136);
+  });
+  const scr = plane(0.08, 0.05, scrTex, { emissive: 0xffffff, emissiveMap: scrTex, emissiveIntensity: 0.7, roughness: 0.1 });
+  scr.position.set(0, 0.118, 0.0182);
+  g.add(shell, scr);
+  for (const x of [-0.022, 0.022]) {
+    const b = cyl(0.009, 0.009, 0.006, mat(C.cream, { roughness: 0.4 }), 16);
+    b.rotation.x = Math.PI / 2; b.position.set(x, 0.07, 0.019);
+    g.add(b);
+  }
+  const st = calSticker("R-04", 0.05); st.position.set(0, 0.03, 0.0182);
+  g.add(st);
+  const pts = []; for (let i = 0; i <= 30; i++) { const a = i / 30; pts.push(new THREE.Vector3(0.03 + a * 0.22 + Math.sin(a * 8) * 0.03, a < 0.15 ? 0.16 - a * 1.0 : 0.006, -0.01 + a * 0.12 + Math.cos(a * 6) * 0.03)); }
+  g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.003, 8), mat(0xe9eef0, { roughness: 0.2, transparent: true, opacity: 0.8 })));
+  g.position.set(0.66, 0, 0.42);
+  g.rotation.y = -0.15;
+  hotspot(g, "oref0", "Insulin pump · oref0 IOB bug");
+}
+
 // Notebook -> method
 {
   const g = new THREE.Group();

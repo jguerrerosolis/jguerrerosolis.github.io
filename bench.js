@@ -198,6 +198,74 @@
     window.gateShow = show;
   })();
 
+  // ---------- oref0 splitTimespan ----------
+  // The shipped loop and the fixed loop of lib/iob/history.js, in whole minutes of the local day.
+  (function orefSplit() {
+    const cv = document.getElementById("oref-canvas"); if (!cv) return;
+    const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+    const sd = document.getElementById("oref-dur"), sc = document.getElementById("oref-chg");
+    const ld = document.getElementById("oref-dur-v"), lc = document.getElementById("oref-chg-v"), ver = document.getElementById("oref-verdict");
+    const START = 670, T0 = 660, T1 = 870;
+    const hm = m => String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+    function splitOne(p, o) {
+      const e = o.s + o.d;
+      if (o.d > 30 || (o.s < p && p < e) || (e > 1440 && p < e - 1440)) {
+        const u = o.d > 30 ? 30 : e > 1440 ? 1440 - o.s : p - o.s;
+        return [{ s: o.s, d: u }, { s: (o.s + u) % 1440, d: o.d - u }];
+      }
+      return null;
+    }
+    // shared = true is the shipped code: one splitFound flag for the whole pass.
+    function split(o, P, shared) {
+      let res = [o], found = true;
+      while (found) {
+        const out = []; found = false;
+        for (const seg of res) {
+          let mine = false;
+          for (const p of P) { const r = splitOne(p, seg); if (r) { out.push(...r); found = mine = true; break; } }
+          if (!(shared ? found : mine)) out.push(seg);
+        }
+        res = out;
+      }
+      return res;
+    }
+    function draw() {
+      const dur = +sd.value;
+      sc.max = dur - 1; if (+sc.value > dur - 1) sc.value = dur - 1;
+      const chg = START + +sc.value;
+      ld.textContent = dur; lc.textContent = hm(chg);
+      const P = [0, chg], temp = { s: START, d: dur };
+      const fixed = split(temp, P, false), shipped = split(temp, P, true);
+      const X = m => 40 + (m - T0) / (T1 - T0) * (W - 80);
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+      ctx.font = "500 15px 'Barlow Semi Condensed', sans-serif"; ctx.textBaseline = "middle";
+      for (let m = T0; m <= T1; m += 30) {
+        ctx.strokeStyle = "#e3e7e0"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(m), 40); ctx.lineTo(X(m), H - 40); ctx.stroke();
+        ctx.fillStyle = "#475366"; ctx.textAlign = "center"; ctx.fillText(hm(m), X(m), H - 22);
+      }
+      ctx.setLineDash([5, 5]); ctx.strokeStyle = "#7c7c86";
+      for (let m = START + 30; m < START + dur; m += 30) { ctx.beginPath(); ctx.moveTo(X(m), 70); ctx.lineTo(X(m), 230); ctx.stroke(); }
+      ctx.setLineDash([]);
+      const row = (segs, y, label, col) => {
+        ctx.fillStyle = C.ink; ctx.textAlign = "left"; ctx.fillText(label, 40, y - 24);
+        ctx.strokeStyle = C.accent; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+        ctx.strokeRect(X(START), y - 12, X(START + dur) - X(START), 24); ctx.setLineDash([]);
+        segs.forEach(g => { ctx.fillStyle = col; ctx.fillRect(X(g.s) + 1, y - 12, X(g.s + g.d) - X(g.s) - 2, 24); });
+      };
+      row(fixed, 105, "Fixed code: segments counted in IOB", "#2e7a57");
+      row(shipped, 195, "Shipped code: segments counted in IOB", C.ink);
+      ctx.strokeStyle = C.accent; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(X(chg), 60); ctx.lineTo(X(chg), 240); ctx.stroke();
+      ctx.fillStyle = C.accent; ctx.textAlign = "center"; ctx.fillText("basal change " + hm(chg), X(chg), 250);
+      const kept = shipped.reduce((a, g) => a + g.d, 0), lost = dur - kept;
+      const gone = fixed.filter(f => !shipped.some(g => g.s === f.s && g.d === f.d));
+      ver.className = "verdict " + (lost ? "fail" : "pass");
+      ver.textContent = lost
+        ? `The shipped code drops ${lost} of ${dur} min (${gone.map(g => hm(g.s) + " to " + hm(g.s + g.d)).join(", ")}): that insulin disappears from IOB. The fixed code keeps all of it.`
+        : `Nothing is lost: the change is not inside the temp's second-to-last 30-minute chunk.`;
+    }
+    sd.addEventListener("input", draw); sc.addEventListener("input", draw); draw();
+  })();
+
   // ---------- reports ----------
   const GH = "https://github.com/jguerrerosolis/", KT = GH + "biomedical-kill-tests/tree/main/";
   const fmt = k => v => v.toFixed(k.fmt ?? (v < 1 ? 3 : 1)) + k.unit;
@@ -221,6 +289,12 @@
       dut: "Antenna under a lying patient", ref: "Finite elements, openEMS, Cramér-Rao bounds",
       crit: "Not yet public.", meas: "Not yet public", stamp: ["prep", "In preparation"],
       sum: "Can an antenna under a lying patient sense compression of deep muscle? Finite elements, openEMS simulations and Cramér-Rao bounds on what the reflected signal can tell." },
+    oref0: { no: "R-04", cat: "project", topic: "Software verification", title: "oref0 IOB split bug",
+      dut: "oref0 lib/iob/history.js, splitTimespan (also in Trio v0.2.0 to v0.8.4)", ref: "Lean 4 model of the splitter, closed-loop replay of the real code with SMB",
+      crit: "Every minute of a temp basal must be counted in insulin on board.",
+      meas: "Last chunk dropped", measSub: "real IOB up to 0.40 U above max_iob in the replay", stamp: ["fail", "Bug confirmed"],
+      sum: "oref0, the open-source algorithm behind OpenAPS, drops the last chunk of a long temp basal from insulin on board when a basal change falls in the chunk before it. A Lean 4 model gives the exact condition, and a closed-loop replay of the real code shows SMBs that pass max_iob.",
+      code: GH + "oref0-iob-split-bug", body: "oref0" },
     "kill-tests": { no: "KT", cat: "kill", topic: "Collection", title: "Ten kill tests", dut: "Ten device ideas", ref: "biomedical-kill-tests",
       crit: "Each idea had its own pass line, written before the first calculation.",
       meas: "0 of 10", measSub: "reached its pass line", stamp: ["fail", "All abandoned"], sum: "Ten device ideas, each with a pass line written before the first calculation. None of them reached it.",
@@ -321,6 +395,28 @@
       label(ctx, "muscle", cx + 120, cy - 60, { halo: true });
       label(ctx, "compressed", cx + 40, cy + 112, { halo: true, color: INK.red, size: 30 });
       label(ctx, "fat and skin", cx + 150, 196, { halo: true, size: 30 });
+    },
+    // A long temp basal cut into 30-min chunks; the last chunk is dropped from insulin on board.
+    oref0(ctx) {
+      const X = m => 110 + m / 120 * 580, y = 330, h = 110;
+      ctx.fillStyle = "rgba(30,39,66,0.12)"; ctx.fillRect(X(0), y, X(90) - X(0), h);
+      ctx.strokeStyle = INK.navy; ctx.lineWidth = 3; ctx.strokeRect(X(0), y, X(90) - X(0), h);
+      ctx.strokeStyle = INK.red; ctx.lineWidth = 3; ctx.setLineDash([12, 9]); ctx.strokeRect(X(90), y, X(120) - X(90), h); ctx.setLineDash([]);
+      ctx.save(); ctx.beginPath(); ctx.rect(X(90), y, X(120) - X(90), h); ctx.clip();
+      ctx.strokeStyle = "rgba(184,50,63,0.45)"; ctx.lineWidth = 2; for (let x = X(90) - h; x < X(120); x += 16) { ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x + h, y); ctx.stroke(); }
+      ctx.restore();
+      ctx.strokeStyle = INK.navy; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
+      for (const m of [30, 60]) { ctx.beginPath(); ctx.moveTo(X(m), y - 20); ctx.lineTo(X(m), y + h + 20); ctx.stroke(); }
+      ctx.setLineDash([]);
+      ctx.strokeStyle = INK.red; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(X(80), y - 60); ctx.lineTo(X(80), y + h + 30); ctx.stroke();
+      label(ctx, "basal change", X(80), y - 76, { align: "center", color: INK.red });
+      label(ctx, "temp basal", X(0), y + h + 70, { color: INK.slate });
+      label(ctx, "dropped", X(105), y + h + 70, { align: "center", color: INK.red });
+      label(ctx, "30-min chunks", X(45), y - 40, { align: "center", size: 28, color: INK.slate });
+      label(ctx, "insulin on board", 110, 620, { size: 30, color: INK.navy });
+      path(ctx, 200, u => 110 + u * 580, u => 700 - 60 * Math.exp(-(((u - 0.45) / 0.3) ** 2)) - 40 * u, INK.grey, 4, [12, 9]);
+      path(ctx, 200, u => 110 + u * 580, u => 700 - 60 * Math.exp(-(((u - 0.45) / 0.3) ** 2)) - 40 * u + 45 * Math.min(1, Math.max(0, (u - 0.6) / 0.15)), INK.red, 5);
+      label(ctx, "real", 600, 640, { size: 28, color: INK.grey }); label(ctx, "counted", 600, 760, { size: 28, color: INK.red });
     },
   };
   // Collection: how much of its own pass line each idea reached.
